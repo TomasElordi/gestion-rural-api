@@ -1,4 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
+import { PRVMetricsDto, ActiveEventDetailsDto } from './prv-metrics.dto';
 
 export class PaddockResponseDto {
   @ApiProperty()
@@ -27,4 +28,16 @@ export class PaddockResponseDto {
 
   @ApiProperty()
   updatedAt: Date;
+
+  @ApiProperty({ type: PRVMetricsDto, description: 'Métricas PRV del paddock' })
+  prv: PRVMetricsDto;
+}
+
+export class PaddockDetailResponseDto extends PaddockResponseDto {
+  @ApiProperty({
+    type: ActiveEventDetailsDto,
+    nullable: true,
+    description: 'Detalles del evento activo (solo si está ocupado)',
+  })
+  activeEvent: ActiveEventDetailsDto | null;
 }
