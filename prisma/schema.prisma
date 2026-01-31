@@ -104,8 +104,9 @@ model Paddock {
   updatedAt   DateTime  @updatedAt @map("updated_at")
   deletedAt   DateTime? @map("deleted_at")
 
-  farm        Farm @relation(fields: [farmId], references: [id], onDelete: Cascade)
+  farm          Farm           @relation(fields: [farmId], references: [id], onDelete: Cascade)
   grazingEvents GrazingEvent[]
+  status        PaddockStatus?
 
   @@index([farmId], map: "paddocks_farm_idx")
   @@map("paddocks")
@@ -163,14 +164,31 @@ model GrazingEvent {
   updatedAt   DateTime           @updatedAt @map("updated_at")
   deletedAt   DateTime?          @map("deleted_at")
 
-  farm      Farm      @relation(fields: [farmId], references: [id], onDelete: Cascade)
-  herdGroup HerdGroup @relation(fields: [herdGroupId], references: [id], onDelete: Cascade)
-  paddock   Paddock   @relation(fields: [paddockId], references: [id], onDelete: Restrict)
+  farm                Farm           @relation(fields: [farmId], references: [id], onDelete: Cascade)
+  herdGroup           HerdGroup      @relation(fields: [herdGroupId], references: [id], onDelete: Cascade)
+  paddock             Paddock        @relation(fields: [paddockId], references: [id], onDelete: Restrict)
+  activePaddockStatus PaddockStatus? @relation("ActiveEvent")
 
   @@index([farmId], map: "grazing_events_farm_idx")
   @@index([herdGroupId], map: "grazing_events_herd_idx")
   @@index([paddockId], map: "grazing_events_paddock_idx")
+  @@index([paddockId, status], map: "grazing_events_paddock_status_idx")
+  @@index([paddockId, endAt], map: "grazing_events_paddock_end_at_idx")
   @@index([startAt], map: "grazing_events_start_at_idx")
   @@index([status], map: "grazing_events_status_idx")
   @@map("grazing_events")
+}
+
+model PaddockStatus {
+  paddockId        String    @id @db.Uuid @map("paddock_id")
+  isOccupied       Boolean   @default(false) @map("is_occupied")
+  activeEventId    String?   @unique @db.Uuid @map("active_event_id")
+  lastGrazedAt     DateTime? @map("last_grazed_at")
+  currentUgmPerHa  Decimal?  @map("current_ugm_per_ha") @db.Decimal(10, 4)
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+
+  paddock      Paddock       @relation(fields: [paddockId], references: [id], onDelete: Cascade)
+  activeEvent  GrazingEvent? @relation("ActiveEvent", fields: [activeEventId], references: [id], onDelete: SetNull)
+
+  @@map("paddock_status")
 }
