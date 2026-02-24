@@ -50,6 +50,13 @@ export class PrismaUserRepository extends UserRepository {
     });
   }
 
+  async setPasswordHash(userId: string, hash: string) {
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: { passwordHash: hash },
+    });
+  }
+
   async getOrganizationForUser(userId: string) {
     const membership = await this.prisma.membership.findFirst({
       where: { userId, deletedAt: null },
@@ -59,5 +66,34 @@ export class PrismaUserRepository extends UserRepository {
     return membership
       ? { organizationId: membership.organizationId, role: membership.role }
       : null;
+  }
+
+  async setResetToken(userId: string, token: string, expiry: Date) {
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: {
+        resetToken: token,
+        resetTokenExpiry: expiry,
+      },
+    });
+  }
+
+  async findByResetToken(token: string) {
+    return this.prisma.user.findFirst({
+      where: {
+        resetToken: token,
+        deletedAt: null,
+      },
+    });
+  }
+
+  async clearResetToken(userId: string) {
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: {
+        resetToken: null,
+        resetTokenExpiry: null,
+      },
+    });
   }
 }

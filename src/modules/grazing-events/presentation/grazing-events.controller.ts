@@ -15,12 +15,15 @@ import type { JwtUser } from '../../../common/decorators/current-user.decorator'
 import { CreateGrazingEventDto } from './dto/create-grazing-event.dto';
 import { UpdateGrazingEventDto } from './dto/update-grazing-event.dto';
 import { QueryGrazingEventsDto } from './dto/query-grazing-events.dto';
+import { ActivateGrazingEventDto } from './dto/activate-grazing-event.dto';
 import { GrazingEventResponseDto } from './dto/grazing-event-response.dto';
 import { CreateGrazingEventUseCase } from '../application/use-cases/create-grazing-event.use-case';
 import { ListGrazingEventsUseCase } from '../application/use-cases/list-grazing-events.use-case';
 import { GetGrazingEventUseCase } from '../application/use-cases/get-grazing-event.use-case';
 import { UpdateGrazingEventUseCase } from '../application/use-cases/update-grazing-event.use-case';
 import { DeleteGrazingEventUseCase } from '../application/use-cases/delete-grazing-event.use-case';
+import { ActivateGrazingEventUseCase } from '../application/use-cases/activate-grazing-event.use-case';
+import { FinishGrazingEventUseCase } from '../application/use-cases/finish-grazing-event.use-case';
 
 @ApiTags('Grazing Events')
 @ApiBearerAuth()
@@ -32,6 +35,8 @@ export class GrazingEventsController {
     private getGrazingEventUseCase: GetGrazingEventUseCase,
     private updateGrazingEventUseCase: UpdateGrazingEventUseCase,
     private deleteGrazingEventUseCase: DeleteGrazingEventUseCase,
+    private activateGrazingEventUseCase: ActivateGrazingEventUseCase,
+    private finishGrazingEventUseCase: FinishGrazingEventUseCase,
   ) {}
 
   @Post()
@@ -100,6 +105,38 @@ export class GrazingEventsController {
     @CurrentUser() user: JwtUser,
   ): Promise<GrazingEventResponseDto> {
     return this.updateGrazingEventUseCase.execute(id, farmId, user.orgId!, dto);
+  }
+
+  @Post(':id/activate')
+  @ApiOperation({
+    summary: 'Activate a planned grazing event',
+    description:
+      'Activates a planned grazing event, validates paddock availability, ' +
+      'calculates UGM per hectare, and updates paddock status. ' +
+      'Ensures only one active event per paddock.',
+  })
+  async activate(
+    @Param('farmId', ParseUUIDPipe) farmId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: ActivateGrazingEventDto,
+    @CurrentUser() user: JwtUser,
+  ): Promise<GrazingEventResponseDto> {
+    return this.activateGrazingEventUseCase.execute(id, farmId, user.orgId!, dto);
+  }
+
+  @Post(':id/finish')
+  @ApiOperation({
+    summary: 'Finish an active grazing event',
+    description:
+      'Finishes an active grazing event, calculates duration (hours and days), ' +
+      'updates paddock status with last grazed date, and sets rest period.',
+  })
+  async finish(
+    @Param('farmId', ParseUUIDPipe) farmId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: JwtUser,
+  ): Promise<GrazingEventResponseDto> {
+    return this.finishGrazingEventUseCase.execute(id, farmId, user.orgId!);
   }
 
   @Delete(':id')

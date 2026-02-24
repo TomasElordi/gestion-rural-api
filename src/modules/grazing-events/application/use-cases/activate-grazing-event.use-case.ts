@@ -10,7 +10,7 @@ import { PaddockStatusRepository } from '../../../paddocks/domain/repositories/p
 import { PRVCalculatorService } from '../../../paddocks/application/services/prv-calculator.service';
 import { GrazingEventResponseDto } from '../../presentation/dto/grazing-event-response.dto';
 import { ActivateGrazingEventDto } from '../../presentation/dto/activate-grazing-event.dto';
-import { Decimal } from '@prisma/client/runtime/library';
+import { Decimal } from '@prisma/client/runtime/client';
 
 @Injectable()
 export class ActivateGrazingEventUseCase {
@@ -122,19 +122,7 @@ export class ActivateGrazingEventUseCase {
       });
 
       // 9. Return response
-      return {
-        id: updatedEvent.id,
-        farmId: updatedEvent.farmId,
-        herdGroupId: updatedEvent.herdGroupId,
-        paddockId: updatedEvent.paddockId,
-        status: updatedEvent.status as any,
-        startAt: updatedEvent.startAt,
-        endAt: updatedEvent.endAt,
-        ugmSnapshot: updatedEvent.ugmSnapshot?.toNumber() || null,
-        notes: updatedEvent.notes,
-        createdAt: updatedEvent.createdAt,
-        updatedAt: updatedEvent.updatedAt,
-      };
+      return GrazingEventResponseDto.fromPrisma(updatedEvent);
     });
   }
 }

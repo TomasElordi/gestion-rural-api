@@ -16,7 +16,22 @@ export abstract class UserRepository {
     hash: string | null,
   ): Promise<void>;
 
+  abstract setPasswordHash(
+    userId: string,
+    hash: string,
+  ): Promise<void>;
+
   abstract getOrganizationForUser(
     userId: string,
   ): Promise<{ organizationId: string; role: string } | null>;
+
+  abstract setResetToken(
+    userId: string,
+    token: string,
+    expiry: Date,
+  ): Promise<void>;
+
+  abstract findByResetToken(token: string): Promise<User | null>;
+
+  abstract clearResetToken(userId: string): Promise<void>;
 }

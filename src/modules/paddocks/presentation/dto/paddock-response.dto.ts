@@ -1,7 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { PRVMetricsDto, ActiveEventDetailsDto } from './prv-metrics.dto';
 
-export class PaddockResponseDto {
+export class PaddockBasicDto {
   @ApiProperty()
   id: string;
 
@@ -28,7 +28,9 @@ export class PaddockResponseDto {
 
   @ApiProperty()
   updatedAt: Date;
+}
 
+export class PaddockResponseDto extends PaddockBasicDto {
   @ApiProperty({ type: PRVMetricsDto, description: 'Métricas PRV del paddock' })
   prv: PRVMetricsDto;
 }

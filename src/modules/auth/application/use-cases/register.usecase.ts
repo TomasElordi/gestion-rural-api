@@ -3,6 +3,7 @@ import { PasswordService } from '../services/password.service';
 import { TokenService } from '../services/token.service';
 import { UserRepository } from '../../domain/repositories/user.repository';
 import { RegisterDto } from '../../presentation/dto/register.dto';
+import { EmailService } from '../../../email/application/services/email.service';
 
 @Injectable()
 export class RegisterUseCase {
@@ -10,6 +11,7 @@ export class RegisterUseCase {
     private readonly users: UserRepository,
     private password: PasswordService,
     private tokens: TokenService,
+    private emailService: EmailService,
   ) {}
 
   async execute(dto: RegisterDto) {
@@ -41,6 +43,14 @@ export class RegisterUseCase {
     // hash refresh
     const refreshHash = await this.password.hash(refreshToken);
     await this.users.setRefreshTokenHash(userId, refreshHash);
+
+    // Send welcome email (async, don't wait for it)
+    this.emailService
+      .sendWelcomeEmail(dto.email, dto.fullName || 'Usuario')
+      .catch((error) => {
+        // Log error but don't fail the registration
+        console.error('Failed to send welcome email:', error);
+      });
 
     return { accessToken, refreshToken };
   }

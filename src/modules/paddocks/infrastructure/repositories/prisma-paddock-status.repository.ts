@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '@prisma/prisma.service';
 import { PaddockStatusRepository } from '../../domain/repositories/paddock-status.repository';
-import { Decimal } from '@prisma/client/runtime/library';
+import { Decimal } from '@prisma/client/runtime/client';
 
 @Injectable()
 export class PrismaPaddockStatusRepository extends PaddockStatusRepository {

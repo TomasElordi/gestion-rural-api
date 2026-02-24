@@ -8,8 +8,12 @@ import { ListGrazingEventsUseCase } from './application/use-cases/list-grazing-e
 import { GetGrazingEventUseCase } from './application/use-cases/get-grazing-event.use-case';
 import { UpdateGrazingEventUseCase } from './application/use-cases/update-grazing-event.use-case';
 import { DeleteGrazingEventUseCase } from './application/use-cases/delete-grazing-event.use-case';
+import { ActivateGrazingEventUseCase } from './application/use-cases/activate-grazing-event.use-case';
+import { FinishGrazingEventUseCase } from './application/use-cases/finish-grazing-event.use-case';
+import { PaddocksModule } from '../paddocks/paddocks.module';
 
 @Module({
+  imports: [PaddocksModule],
   controllers: [GrazingEventsController],
   providers: [
     {
@@ -22,6 +26,8 @@ import { DeleteGrazingEventUseCase } from './application/use-cases/delete-grazin
     GetGrazingEventUseCase,
     UpdateGrazingEventUseCase,
     DeleteGrazingEventUseCase,
+    ActivateGrazingEventUseCase,
+    FinishGrazingEventUseCase,
   ],
   exports: [GrazingEventRepository, GrazingEventRulesService],
 })

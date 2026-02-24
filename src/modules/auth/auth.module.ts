@@ -8,12 +8,15 @@ import { RegisterUseCase } from './application/use-cases/register.usecase';
 import { LoginUseCase } from './application/use-cases/login.usecase';
 import { RefreshUseCase } from './application/use-cases/refresh.usecase';
 import { LogoutUseCase } from './application/use-cases/logout.usecase';
+import { ForgotPasswordUseCase } from './application/use-cases/forgot-password.usecase';
+import { ResetPasswordUseCase } from './application/use-cases/reset-password.usecase';
 import { JwtStrategy } from './infrastructure/strategies/jwt-refresh.strategy';
 import { JwtRefreshStrategy } from './infrastructure/strategies/jwt.strategy';
 import { UserRepository } from './domain/repositories/user.repository';
+import { EmailModule } from '../email/email.module';
 
 @Module({
-  imports: [JwtModule.register({})],
+  imports: [JwtModule.register({}), EmailModule],
   controllers: [AuthController],
   providers: [
     // repo binding
@@ -28,6 +31,8 @@ import { UserRepository } from './domain/repositories/user.repository';
     LoginUseCase,
     RefreshUseCase,
     LogoutUseCase,
+    ForgotPasswordUseCase,
+    ResetPasswordUseCase,
 
     // strategies
     JwtStrategy,

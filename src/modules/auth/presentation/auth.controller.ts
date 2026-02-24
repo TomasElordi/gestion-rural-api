@@ -14,11 +14,15 @@ import type { JwtUser } from '../../../common/decorators/current-user.decorator'
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 import { RefreshDto } from './dto/refresh.dto';
+import { ForgotPasswordDto } from './dto/forgot-password.dto';
+import { ResetPasswordDto } from './dto/reset-password.dto';
 
 import { RegisterUseCase } from '../application/use-cases/register.usecase';
 import { LoginUseCase } from '../application/use-cases/login.usecase';
 import { RefreshUseCase } from '../application/use-cases/refresh.usecase';
 import { LogoutUseCase } from '../application/use-cases/logout.usecase';
+import { ForgotPasswordUseCase } from '../application/use-cases/forgot-password.usecase';
+import { ResetPasswordUseCase } from '../application/use-cases/reset-password.usecase';
 
 @ApiTags('Auth')
 @Controller('auth')
@@ -28,6 +32,8 @@ export class AuthController {
     private readonly loginUC: LoginUseCase,
     private readonly refreshUC: RefreshUseCase,
     private readonly logoutUC: LogoutUseCase,
+    private readonly forgotPasswordUC: ForgotPasswordUseCase,
+    private readonly resetPasswordUC: ResetPasswordUseCase,
   ) {}
 
   // ---------- PUBLIC ----------
@@ -57,6 +63,25 @@ export class AuthController {
   @ApiBody({ type: RefreshDto })
   refresh(@Body() dto: RefreshDto) {
     return this.refreshUC.execute(dto.refreshToken);
+  }
+
+  @Public()
+  @Post('forgot-password')
+  @ApiOperation({ summary: 'Request password reset email' })
+  @ApiResponse({ status: 200, description: 'Password reset email sent if user exists' })
+  @ApiBody({ type: ForgotPasswordDto })
+  forgotPassword(@Body() dto: ForgotPasswordDto) {
+    return this.forgotPasswordUC.execute(dto.email);
+  }
+
+  @Public()
+  @Post('reset-password')
+  @ApiOperation({ summary: 'Reset password using token from email' })
+  @ApiResponse({ status: 200, description: 'Password reset successful' })
+  @ApiResponse({ status: 400, description: 'Invalid or expired token' })
+  @ApiBody({ type: ResetPasswordDto })
+  resetPassword(@Body() dto: ResetPasswordDto) {
+    return this.resetPasswordUC.execute(dto.token, dto.newPassword);
   }
 
   // ---------- PROTECTED ----------

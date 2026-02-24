@@ -8,7 +8,7 @@ import { PrismaService } from '@prisma/prisma.service';
 import { PaddockRepository } from '../../domain/repositories/paddock.repository';
 import { CreatePaddockDto } from '../../presentation/dto/create-paddock.dto';
 import { UpdatePaddockDto } from '../../presentation/dto/update-paddock.dto';
-import { PaddockResponseDto } from '../../presentation/dto/paddock-response.dto';
+import { PaddockBasicDto } from '../../presentation/dto/paddock-response.dto';
 
 @Injectable()
 export class PrismaPaddockRepository extends PaddockRepository {
@@ -19,7 +19,7 @@ export class PrismaPaddockRepository extends PaddockRepository {
   async create(
     farmId: string,
     dto: CreatePaddockDto,
-  ): Promise<PaddockResponseDto> {
+  ): Promise<PaddockBasicDto> {
     // Validar que el anillo esté cerrado
     const coords = dto.geometry.coordinates[0];
     const first = coords[0];
@@ -59,7 +59,7 @@ export class PrismaPaddockRepository extends PaddockRepository {
     return this.mapToDto(result[0]);
   }
 
-  async findAllByFarmId(farmId: string): Promise<PaddockResponseDto[]> {
+  async findAllByFarmId(farmId: string): Promise<PaddockBasicDto[]> {
     const result = await this.prisma.$queryRaw<any[]>`
       SELECT
         id::text,
@@ -83,7 +83,7 @@ export class PrismaPaddockRepository extends PaddockRepository {
   async findById(
     id: string,
     farmId: string,
-  ): Promise<PaddockResponseDto | null> {
+  ): Promise<PaddockBasicDto | null> {
     const result = await this.prisma.$queryRaw<any[]>`
       SELECT
         id::text,
@@ -108,7 +108,7 @@ export class PrismaPaddockRepository extends PaddockRepository {
     id: string,
     farmId: string,
     dto: UpdatePaddockDto,
-  ): Promise<PaddockResponseDto> {
+  ): Promise<PaddockBasicDto> {
     const existing = await this.findById(id, farmId);
     if (!existing) {
       throw new NotFoundException('Paddock not found');
@@ -190,7 +190,7 @@ export class PrismaPaddockRepository extends PaddockRepository {
     }
   }
 
-  private mapToDto(row: any): PaddockResponseDto {
+  private mapToDto(row: any): PaddockBasicDto {
     return {
       id: row.id,
       name: row.name,

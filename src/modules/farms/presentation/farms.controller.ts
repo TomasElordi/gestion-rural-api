@@ -1,4 +1,12 @@
-import { Body, Controller, Get, Param, Post, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  Patch,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 
 import { JwtAuthGuard } from '../../../common/guards/jwt-auth.guard';
@@ -6,10 +14,12 @@ import { CurrentUser } from '../../../common/decorators/current-user.decorator';
 import type { JwtUser } from '../../../common/decorators/current-user.decorator';
 
 import { CreateFarmDto } from './dto/create-farm.dto';
+import { UpdateFarmDto } from './dto/update-farm.dto';
 import { FarmMapLayersResponseDto } from './dto/farm-map-layers-response.dto';
 import { CreateFarmUseCase } from '../application/use-cases/create-farm.usecase';
 import { ListFarmsUseCase } from '../application/use-cases/list-farms.usecase';
 import { GetFarmUseCase } from '../application/use-cases/get-farm.usecase';
+import { UpdateFarmUseCase } from '../application/use-cases/update-farm.usecase';
 import { GetFarmMapLayersUseCase } from '../application/use-cases/get-farm-map-layers.usecase';
 import { PrismaService } from '@prisma/prisma.service';
 
@@ -23,6 +33,7 @@ export class FarmsController {
     private readonly createFarmUC: CreateFarmUseCase,
     private readonly listFarmsUC: ListFarmsUseCase,
     private readonly getFarmUC: GetFarmUseCase,
+    private readonly updateFarmUC: UpdateFarmUseCase,
     private readonly getFarmMapLayersUC: GetFarmMapLayersUseCase,
   ) {}
 
@@ -65,6 +76,35 @@ export class FarmsController {
   async get(@CurrentUser() user: JwtUser, @Param('id') id: string) {
     const organizationId = await this.getCurrentOrganizationId(user.sub);
     return this.getFarmUC.execute({ farmId: id, organizationId });
+  }
+
+  @Patch(':id')
+  @ApiOperation({ summary: 'Update farm (name and/or location)' })
+  async update(
+    @CurrentUser() user: JwtUser,
+    @Param('id') id: string,
+    @Body() dto: UpdateFarmDto,
+  ) {
+    const organizationId = await this.getCurrentOrganizationId(user.sub);
+
+    let center: { lng: number; lat: number } | null | undefined = undefined;
+    if ('center' in dto) {
+      if (dto.center === null) {
+        center = null;
+      } else if (dto.center && dto.center.type === 'Point') {
+        center = {
+          lng: dto.center.coordinates[0],
+          lat: dto.center.coordinates[1],
+        };
+      }
+    }
+
+    return this.updateFarmUC.execute({
+      farmId: id,
+      organizationId,
+      name: dto.name,
+      center,
+    });
   }
 
   @Get(':id/map-layers')

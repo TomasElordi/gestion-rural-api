@@ -80,7 +80,12 @@ export class GetPaddockUseCase {
       : this.prvCalculator.calculatePRVMetrics(false, null, null, null);
 
     // If occupied, get active event details
-    let activeEvent = null;
+    let activeEvent: {
+      id: string;
+      startAt: Date;
+      herdGroupId: string;
+      ugmSnapshot: number;
+    } | null = null;
     if (status?.activeEventId) {
       const event = await this.prisma.grazingEvent.findUnique({
         where: { id: status.activeEventId },
