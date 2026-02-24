@@ -68,7 +68,10 @@ export class AuthController {
   @Public()
   @Post('forgot-password')
   @ApiOperation({ summary: 'Request password reset email' })
-  @ApiResponse({ status: 200, description: 'Password reset email sent if user exists' })
+  @ApiResponse({
+    status: 200,
+    description: 'Password reset email sent if user exists',
+  })
   @ApiBody({ type: ForgotPasswordDto })
   forgotPassword(@Body() dto: ForgotPasswordDto) {
     return this.forgotPasswordUC.execute(dto.email);

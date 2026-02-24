@@ -25,10 +25,9 @@ async function bootstrap() {
   const document = SwaggerModule.createDocument(app, config);
   SwaggerModule.setup('docs', app, document);
 
-  const allowedOrigins = process.env.ALLOWED_ORIGINS?.split(',').map(origin => origin.trim()) || [
-    'http://localhost:3000',
-    'http://localhost:3001',
-  ];
+  const allowedOrigins = process.env.ALLOWED_ORIGINS?.split(',').map((origin) =>
+    origin.trim(),
+  ) || ['http://localhost:3000', 'http://localhost:3001'];
 
   console.log('CORS - Allowed Origins:', allowedOrigins);
 

@@ -13,10 +13,9 @@ import { ResetPasswordUseCase } from './application/use-cases/reset-password.use
 import { JwtStrategy } from './infrastructure/strategies/jwt-refresh.strategy';
 import { JwtRefreshStrategy } from './infrastructure/strategies/jwt.strategy';
 import { UserRepository } from './domain/repositories/user.repository';
-import { EmailModule } from '../email/email.module';
 
 @Module({
-  imports: [JwtModule.register({}), EmailModule],
+  imports: [JwtModule.register({})],
   controllers: [AuthController],
   providers: [
     // repo binding

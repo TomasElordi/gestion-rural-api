@@ -16,10 +16,7 @@ export abstract class UserRepository {
     hash: string | null,
   ): Promise<void>;
 
-  abstract setPasswordHash(
-    userId: string,
-    hash: string,
-  ): Promise<void>;
+  abstract setPasswordHash(userId: string, hash: string): Promise<void>;
 
   abstract getOrganizationForUser(
     userId: string,

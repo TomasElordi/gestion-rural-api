@@ -41,14 +41,10 @@ export class ListPaddocksUseCase {
       await this.paddockStatusRepository.findByPaddockIds(paddockIds);
 
     // Create a map for quick lookup
-    const statusMap = new Map(
-      paddockStatuses.map((s) => [s.paddockId, s]),
-    );
+    const statusMap = new Map(paddockStatuses.map((s) => [s.paddockId, s]));
 
     // If some paddocks don't have status, calculate from grazing events
-    const paddocksWithoutStatus = paddockIds.filter(
-      (id) => !statusMap.has(id),
-    );
+    const paddocksWithoutStatus = paddockIds.filter((id) => !statusMap.has(id));
 
     if (paddocksWithoutStatus.length > 0) {
       // Fetch last grazed dates from grazing events for paddocks without status

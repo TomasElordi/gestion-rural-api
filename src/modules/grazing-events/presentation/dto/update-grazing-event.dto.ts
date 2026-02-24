@@ -1,10 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import {
-  IsString,
-  IsDateString,
-  IsOptional,
-  IsEnum,
-} from 'class-validator';
+import { IsString, IsDateString, IsOptional, IsEnum } from 'class-validator';
 
 export enum GrazingEventStatus {
   PLANNED = 'planned',

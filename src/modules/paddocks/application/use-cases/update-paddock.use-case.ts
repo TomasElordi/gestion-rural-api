@@ -37,7 +37,8 @@ export class UpdatePaddockUseCase {
     const paddock = await this.paddockRepository.update(paddockId, farmId, dto);
 
     // Get paddock status to calculate PRV
-    const status = await this.paddockStatusRepository.findByPaddockId(paddockId);
+    const status =
+      await this.paddockStatusRepository.findByPaddockId(paddockId);
 
     const prv = status
       ? this.prvCalculator.calculatePRVMetrics(

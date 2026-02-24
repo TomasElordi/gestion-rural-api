@@ -34,7 +34,8 @@ export class CreateGrazingEventDto {
 
   @ApiProperty({
     example: '2024-02-20T17:00:00.000Z',
-    description: 'End date and time of the grazing event (optional, null for active events)',
+    description:
+      'End date and time of the grazing event (optional, null for active events)',
     required: false,
   })
   @IsDateString()

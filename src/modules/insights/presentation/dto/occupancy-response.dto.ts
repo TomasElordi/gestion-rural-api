@@ -22,7 +22,7 @@ export class OccupancyEventDto {
   @ApiProperty({
     example: '2024-01-14T08:00:00Z',
     nullable: true,
-    description: 'End date (null for active events)'
+    description: 'End date (null for active events)',
   })
   endAt: string | null;
 
@@ -37,7 +37,7 @@ export class OccupancyEventDto {
 
   @ApiProperty({
     example: true,
-    description: 'Whether occupancy exceeds the configured threshold'
+    description: 'Whether occupancy exceeds the configured threshold',
   })
   exceedsThreshold: boolean;
 }

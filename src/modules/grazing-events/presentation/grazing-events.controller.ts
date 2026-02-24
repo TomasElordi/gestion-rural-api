@@ -9,7 +9,12 @@ import {
   Query,
   ParseUUIDPipe,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags, ApiQuery } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiTags,
+  ApiQuery,
+} from '@nestjs/swagger';
 import { CurrentUser } from '../../../common/decorators/current-user.decorator';
 import type { JwtUser } from '../../../common/decorators/current-user.decorator';
 import { CreateGrazingEventDto } from './dto/create-grazing-event.dto';
@@ -121,7 +126,12 @@ export class GrazingEventsController {
     @Body() dto: ActivateGrazingEventDto,
     @CurrentUser() user: JwtUser,
   ): Promise<GrazingEventResponseDto> {
-    return this.activateGrazingEventUseCase.execute(id, farmId, user.orgId!, dto);
+    return this.activateGrazingEventUseCase.execute(
+      id,
+      farmId,
+      user.orgId!,
+      dto,
+    );
   }
 
   @Post(':id/finish')

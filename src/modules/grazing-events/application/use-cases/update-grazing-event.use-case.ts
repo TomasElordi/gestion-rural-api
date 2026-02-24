@@ -75,7 +75,10 @@ export class UpdateGrazingEventUseCase {
       const newStatus = dto.status || oldStatus;
 
       // 5. If changing status to active, validate resource availability
-      if (newStatus === GrazingEventStatus.ACTIVE && oldStatus !== GrazingEventStatus.ACTIVE) {
+      if (
+        newStatus === GrazingEventStatus.ACTIVE &&
+        oldStatus !== GrazingEventStatus.ACTIVE
+      ) {
         await this.rulesService.validateActivation(
           id,
           currentEvent.herdGroupId,
@@ -122,10 +125,16 @@ export class UpdateGrazingEventUseCase {
     newStatus: GrazingEventStatus,
   ): Promise<void> {
     // Transitioning TO active
-    if (newStatus === GrazingEventStatus.ACTIVE && oldStatus !== GrazingEventStatus.ACTIVE) {
+    if (
+      newStatus === GrazingEventStatus.ACTIVE &&
+      oldStatus !== GrazingEventStatus.ACTIVE
+    ) {
       const areaHa = event.paddock.areaHa?.toNumber() || 0;
       const ugmSnapshot = event.ugmSnapshot?.toNumber() || 0;
-      const currentUgmPerHa = this.prvCalculator.calculateCurrentUgmPerHa(ugmSnapshot, areaHa);
+      const currentUgmPerHa = this.prvCalculator.calculateCurrentUgmPerHa(
+        ugmSnapshot,
+        areaHa,
+      );
 
       await tx.paddockStatus.upsert({
         where: { paddockId: event.paddockId },
@@ -144,21 +153,26 @@ export class UpdateGrazingEventUseCase {
     }
 
     // Transitioning FROM active TO done/canceled
-    if (oldStatus === GrazingEventStatus.ACTIVE &&
-        (newStatus === GrazingEventStatus.DONE || newStatus === GrazingEventStatus.CANCELED)) {
+    if (
+      oldStatus === GrazingEventStatus.ACTIVE &&
+      (newStatus === GrazingEventStatus.DONE ||
+        newStatus === GrazingEventStatus.CANCELED)
+    ) {
       await tx.paddockStatus.upsert({
         where: { paddockId: event.paddockId },
         create: {
           paddockId: event.paddockId,
           isOccupied: false,
           activeEventId: null,
-          lastGrazedAt: newStatus === GrazingEventStatus.DONE ? event.endAt : null,
+          lastGrazedAt:
+            newStatus === GrazingEventStatus.DONE ? event.endAt : null,
           currentUgmPerHa: null,
         },
         update: {
           isOccupied: false,
           activeEventId: null,
-          lastGrazedAt: newStatus === GrazingEventStatus.DONE ? event.endAt : null,
+          lastGrazedAt:
+            newStatus === GrazingEventStatus.DONE ? event.endAt : null,
           currentUgmPerHa: null,
         },
       });

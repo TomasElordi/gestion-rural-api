@@ -13,7 +13,7 @@ export class PaddockRestDaysDto {
   @ApiProperty({
     example: 25,
     nullable: true,
-    description: 'Days since last grazing event ended (null if never grazed)'
+    description: 'Days since last grazing event ended (null if never grazed)',
   })
   restDays: number | null;
 
@@ -23,7 +23,7 @@ export class PaddockRestDaysDto {
   @ApiProperty({
     example: '2024-01-15T10:30:00Z',
     nullable: true,
-    description: 'End date of last grazing event'
+    description: 'End date of last grazing event',
   })
   lastGrazingEndDate: string | null;
 }

@@ -9,7 +9,8 @@ export class PRVMetricsDto {
 
   @ApiProperty({
     nullable: true,
-    description: 'Última fecha de pastoreo (fecha de finalización del último evento)',
+    description:
+      'Última fecha de pastoreo (fecha de finalización del último evento)',
   })
   lastGrazedAt: Date | null;
 

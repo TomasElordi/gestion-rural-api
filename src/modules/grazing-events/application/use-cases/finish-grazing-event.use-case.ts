@@ -55,10 +55,8 @@ export class FinishGrazingEventUseCase {
 
       // 3. Calculate endAt and duration
       const endAt = new Date();
-      const { durationHours, durationDays } = this.prvCalculator.calculateDuration(
-        event.startAt,
-        endAt,
-      );
+      const { durationHours, durationDays } =
+        this.prvCalculator.calculateDuration(event.startAt, endAt);
 
       // 4. Update event to done with duration
       const updatedEvent = await tx.grazingEvent.update({

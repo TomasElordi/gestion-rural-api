@@ -6,7 +6,6 @@ import {
 } from '@nestjs/common';
 import { UserRepository } from '../../domain/repositories/user.repository';
 import { PasswordService } from '../services/password.service';
-import { EmailService } from '../../../email/application/services/email.service';
 
 @Injectable()
 export class ResetPasswordUseCase {
@@ -15,7 +14,6 @@ export class ResetPasswordUseCase {
   constructor(
     private readonly userRepository: UserRepository,
     private readonly passwordService: PasswordService,
-    private readonly emailService: EmailService,
   ) {}
 
   async execute(
@@ -52,17 +50,6 @@ export class ResetPasswordUseCase {
     await this.userRepository.setRefreshTokenHash(user.id, null);
 
     this.logger.log(`Password reset successful for user: ${user.id}`);
-
-    // Enviar notificación de cambio de contraseña
-    try {
-      await this.emailService.sendPasswordChangedNotification(user.email);
-    } catch (error) {
-      // No fallamos la operación si el email no se puede enviar
-      this.logger.error(
-        `Failed to send password changed notification to ${user.email}`,
-        error,
-      );
-    }
 
     return {
       message:

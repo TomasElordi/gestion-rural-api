@@ -42,14 +42,14 @@ export class TimelineEventDto {
 
   @ApiProperty({
     example: false,
-    description: 'Whether occupancy exceeds threshold'
+    description: 'Whether occupancy exceeds threshold',
   })
   occupancyExceedsThreshold: boolean;
 
   @ApiProperty({
     example: false,
     nullable: true,
-    description: 'Whether stocking rate exceeds threshold'
+    description: 'Whether stocking rate exceeds threshold',
   })
   stockingRateExceedsThreshold: boolean | null;
 }

@@ -80,10 +80,7 @@ export class PrismaPaddockRepository extends PaddockRepository {
     return result.map(this.mapToDto);
   }
 
-  async findById(
-    id: string,
-    farmId: string,
-  ): Promise<PaddockBasicDto | null> {
+  async findById(id: string, farmId: string): Promise<PaddockBasicDto | null> {
     const result = await this.prisma.$queryRaw<any[]>`
       SELECT
         id::text,

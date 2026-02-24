@@ -21,17 +21,21 @@ export class StockingRateEventDto {
 
   @ApiProperty({
     example: 150.5,
-    description: 'UGM used in this event (from snapshot or current herd group)'
+    description: 'UGM used in this event (from snapshot or current herd group)',
   })
   eventUgm: number;
 
-  @ApiProperty({ example: 3.31, description: 'UGM per hectare (stocking rate)' })
+  @ApiProperty({
+    example: 3.31,
+    description: 'UGM per hectare (stocking rate)',
+  })
   ugmPerHa: number;
 
   @ApiProperty({
     example: false,
     nullable: true,
-    description: 'Whether stocking rate exceeds threshold (null if no threshold configured)'
+    description:
+      'Whether stocking rate exceeds threshold (null if no threshold configured)',
   })
   exceedsThreshold: boolean | null;
 
@@ -40,7 +44,7 @@ export class StockingRateEventDto {
 
   @ApiProperty({
     example: '2024-01-14T08:00:00Z',
-    nullable: true
+    nullable: true,
   })
   endAt: string | null;
 
@@ -55,7 +59,7 @@ export class StockingRateResponseDto {
   @ApiProperty({
     example: 5,
     nullable: true,
-    description: 'Configured threshold for UGM per hectare (null if not set)'
+    description: 'Configured threshold for UGM per hectare (null if not set)',
   })
   thresholdUgmPerHa: number | null;
 

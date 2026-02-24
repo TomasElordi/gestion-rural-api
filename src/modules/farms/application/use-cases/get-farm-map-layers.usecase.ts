@@ -53,7 +53,8 @@ export class GetFarmMapLayersUseCase {
 
     // Get paddock statuses and add PRV metrics
     const paddockIds = basicPaddocks.map((p) => p.id);
-    const paddockStatuses = await this.paddockStatusRepository.findByPaddockIds(paddockIds);
+    const paddockStatuses =
+      await this.paddockStatusRepository.findByPaddockIds(paddockIds);
     const statusMap = new Map(paddockStatuses.map((s) => [s.paddockId, s]));
 
     const paddocks: PaddockResponseDto[] = basicPaddocks.map((paddock) => {

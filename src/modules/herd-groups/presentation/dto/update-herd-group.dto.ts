@@ -1,11 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import {
-  IsString,
-  IsNumber,
-  IsOptional,
-  Min,
-  IsInt,
-} from 'class-validator';
+import { IsString, IsNumber, IsOptional, Min, IsInt } from 'class-validator';
 
 export class UpdateHerdGroupDto {
   @ApiProperty({ example: 'Terneros 2024 - Actualizado', required: false })
@@ -28,13 +22,20 @@ export class UpdateHerdGroupDto {
   @IsOptional()
   liveWeightKg?: number;
 
-  @ApiProperty({ example: 30, required: false, description: 'Number of animals in the herd group' })
+  @ApiProperty({
+    example: 30,
+    required: false,
+    description: 'Number of animals in the herd group',
+  })
   @IsInt()
   @Min(0, { message: 'Head count must be a positive integer' })
   @IsOptional()
   headCount?: number;
 
-  @ApiProperty({ example: 'Lote actualizado después de pesaje', required: false })
+  @ApiProperty({
+    example: 'Lote actualizado después de pesaje',
+    required: false,
+  })
   @IsString()
   @IsOptional()
   notes?: string;

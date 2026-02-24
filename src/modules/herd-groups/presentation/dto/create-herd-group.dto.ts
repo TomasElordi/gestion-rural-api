@@ -27,7 +27,11 @@ export class CreateHerdGroupDto {
   @Min(0, { message: 'Live weight must be a positive number' })
   liveWeightKg: number;
 
-  @ApiProperty({ example: 25, required: false, description: 'Number of animals in the herd group' })
+  @ApiProperty({
+    example: 25,
+    required: false,
+    description: 'Number of animals in the herd group',
+  })
   @IsInt()
   @IsOptional()
   @Min(0, { message: 'Head count must be a positive integer' })

@@ -90,7 +90,9 @@ export class GrazingEventResponseDto {
         ? grazingEvent.ugmSnapshot.toNumber()
         : null,
       notes: grazingEvent.notes,
-      durationHours: durationHours ? parseFloat(durationHours.toFixed(2)) : null,
+      durationHours: durationHours
+        ? parseFloat(durationHours.toFixed(2))
+        : null,
       durationDays: durationDays ? parseFloat(durationDays.toFixed(2)) : null,
       createdAt: grazingEvent.createdAt,
       updatedAt: grazingEvent.updatedAt,
