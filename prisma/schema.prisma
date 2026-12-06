@@ -237,3 +237,14 @@ model RainRecord {
   @@index([rainGaugeId, date], map: "rain_records_gauge_date_idx")
   @@map("rain_records")
 }
+
+// Contadores de intentos para limitar fuerza bruta en /auth.
+// La clave es un hash (no guarda emails ni IPs en claro).
+model AuthRateLimit {
+  key         String   @id
+  count       Int      @default(0)
+  windowStart DateTime @default(now()) @map("window_start")
+
+  @@index([windowStart])
+  @@map("auth_rate_limits")
+}

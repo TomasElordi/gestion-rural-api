@@ -12,6 +12,7 @@ import { GrazingEventsModule } from './modules/grazing-events/grazing-events.mod
 import { InsightsModule } from './modules/insights/insights.module';
 import { RainfallModule } from './modules/rainfall/rainfall.module';
 import { WeatherModule } from './modules/weather/weather.module';
+import { RateLimitModule } from './common/rate-limit/rate-limit.module';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 import { RolesGuard } from './common/guards/roles.guard';
 
@@ -19,6 +20,7 @@ import { RolesGuard } from './common/guards/roles.guard';
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
     PrismaModule,
+    RateLimitModule,
     AuthModule,
     OrganizationsModule,
     FarmsModule,
