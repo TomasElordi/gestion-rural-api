@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { randomBytes } from 'crypto';
 import { UserRepository } from '../../domain/repositories/user.repository';
+import { EmailService } from '../../../email/application/services/email.service';
 
 @Injectable()
 export class ForgotPasswordUseCase {
@@ -10,6 +11,7 @@ export class ForgotPasswordUseCase {
 
   constructor(
     private readonly userRepository: UserRepository,
+    private readonly emailService: EmailService,
     private readonly configService: ConfigService,
   ) {
     // Default: 1 hour (3600000 ms)
@@ -35,6 +37,13 @@ export class ForgotPasswordUseCase {
 
         // Guardar token en la base de datos
         await this.userRepository.setResetToken(user.id, resetToken, expiry);
+
+        // Enviar email con el link de reset
+        await this.emailService.sendPasswordResetEmail(
+          user.email,
+          resetToken,
+          this.resetTokenTTL,
+        );
 
         this.logger.log(`Password reset requested for user: ${user.id}`);
       } else {
