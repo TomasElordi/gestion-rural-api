@@ -9,6 +9,8 @@ export default defineConfig({
     path: "prisma/migrations",
   },
   datasource: {
-    url: process.env["DATABASE_URL"],
+    // El CLI (migrate, db push) necesita una sesión estable: DIRECT_URL apunta al
+    // puerto 5432 de Supabase. La app sigue usando DATABASE_URL (pooler 6543).
+    url: process.env["DIRECT_URL"] ?? process.env["DATABASE_URL"],
   },
 });
