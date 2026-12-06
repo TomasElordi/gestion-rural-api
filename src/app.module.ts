@@ -10,6 +10,8 @@ import { WaterPointsModule } from './modules/water-points/water-points.module';
 import { HerdGroupsModule } from './modules/herd-groups/herd-groups.module';
 import { GrazingEventsModule } from './modules/grazing-events/grazing-events.module';
 import { InsightsModule } from './modules/insights/insights.module';
+import { RainfallModule } from './modules/rainfall/rainfall.module';
+import { WeatherModule } from './modules/weather/weather.module';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 import { RolesGuard } from './common/guards/roles.guard';
 
@@ -25,6 +27,8 @@ import { RolesGuard } from './common/guards/roles.guard';
     HerdGroupsModule,
     GrazingEventsModule,
     InsightsModule,
+    RainfallModule,
+    WeatherModule,
   ],
   providers: [
     {

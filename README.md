@@ -1,6 +1,6 @@
 # Gestión Rural API
 
-API REST para la gestión de campos y pastoreo: organizaciones, campos, potreros, aguadas, rodeos, eventos de pastoreo e insights (descanso, ocupación, carga animal, alertas).
+API REST para la gestión de campos y pastoreo: organizaciones, campos, potreros, aguadas, rodeos, eventos de pastoreo e insights (descanso, ocupación, carga animal, alertas), lluvias por pluviómetro y clima por campo (pronóstico de [Open-Meteo](https://open-meteo.com), gratis y sin API key).
 
 Stack: **NestJS 11**, **Prisma 7** (adapter `pg`), **PostgreSQL + PostGIS**, autenticación **JWT** (access + refresh).
 
