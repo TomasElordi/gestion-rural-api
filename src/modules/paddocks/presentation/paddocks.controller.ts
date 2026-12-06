@@ -19,6 +19,8 @@ import { ListPaddocksUseCase } from '../application/use-cases/list-paddocks.use-
 import { GetPaddockUseCase } from '../application/use-cases/get-paddock.use-case';
 import { UpdatePaddockUseCase } from '../application/use-cases/update-paddock.use-case';
 import { DeletePaddockUseCase } from '../application/use-cases/delete-paddock.use-case';
+import { Roles } from '../../../common/decorators/roles.decorator';
+import { PLANNERS } from '../../../common/auth/roles';
 
 @ApiTags('Paddocks')
 @ApiBearerAuth()
@@ -32,6 +34,7 @@ export class PaddocksController {
     private deletePaddockUseCase: DeletePaddockUseCase,
   ) {}
 
+  @Roles(...PLANNERS)
   @Post()
   @ApiOperation({ summary: 'Crear un paddock (potrero virtual)' })
   async create(
@@ -61,6 +64,7 @@ export class PaddocksController {
     return this.getPaddockUseCase.execute(id, farmId, user.orgId!);
   }
 
+  @Roles(...PLANNERS)
   @Patch(':id')
   @ApiOperation({ summary: 'Actualizar un paddock' })
   async update(
@@ -72,6 +76,7 @@ export class PaddocksController {
     return this.updatePaddockUseCase.execute(id, farmId, user.orgId!, dto);
   }
 
+  @Roles(...PLANNERS)
   @Delete(':id')
   @ApiOperation({ summary: 'Eliminar un paddock (soft delete)' })
   async remove(
