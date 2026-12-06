@@ -259,7 +259,9 @@ function totalsFor(
     measuredPaddockCount: measured.length,
     totalAvailableKgDm: totalAvailable,
     totalDailyDemandKgDm: totalDemand,
-    forageDays: forageDays(totalAvailable, totalDemand),
+    // Sin ningún potrero medido no se sabe cuánto pasto hay: null, no 0.
+    forageDays:
+      measured.length === 0 ? null : forageDays(totalAvailable, totalDemand),
   };
 }
 
