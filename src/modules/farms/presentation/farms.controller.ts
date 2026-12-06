@@ -22,6 +22,8 @@ import { GetFarmUseCase } from '../application/use-cases/get-farm.usecase';
 import { UpdateFarmUseCase } from '../application/use-cases/update-farm.usecase';
 import { GetFarmMapLayersUseCase } from '../application/use-cases/get-farm-map-layers.usecase';
 import { PrismaService } from '@prisma/prisma.service';
+import { Roles } from '../../../common/decorators/roles.decorator';
+import { FARM_MANAGERS } from '../../../common/auth/roles';
 
 @ApiTags('Farms')
 @ApiBearerAuth('access-token')
@@ -47,6 +49,7 @@ export class FarmsController {
     return m.organizationId;
   }
 
+  @Roles(...FARM_MANAGERS)
   @Post()
   @ApiOperation({ summary: 'Create a farm (campo)' })
   async create(@CurrentUser() user: JwtUser, @Body() dto: CreateFarmDto) {
@@ -78,6 +81,7 @@ export class FarmsController {
     return this.getFarmUC.execute({ farmId: id, organizationId });
   }
 
+  @Roles(...FARM_MANAGERS)
   @Patch(':id')
   @ApiOperation({ summary: 'Update farm (name and/or location)' })
   async update(

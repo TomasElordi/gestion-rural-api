@@ -9,18 +9,27 @@ export class PrismaService
   implements OnModuleInit, OnModuleDestroy
 {
   constructor() {
+    const connectionString = process.env.DATABASE_URL!;
+    // SSL solo para Supabase (o si se fuerza con DATABASE_SSL=true).
+    // Un Postgres local no usa SSL.
+    const useSsl =
+      process.env.DATABASE_SSL === 'true' ||
+      connectionString.includes('supabase.com');
+
     const pool = new Pool({
-      connectionString: process.env.DATABASE_URL!,
-      ssl: {
-        rejectUnauthorized: false, // Necesario para certificados de Supabase
-        // Verifica que el hostname sea de Supabase para mayor seguridad
-        checkServerIdentity: (host, cert) => {
-          if (!host.includes('supabase.com')) {
-            throw new Error('Invalid server hostname');
+      connectionString,
+      ssl: useSsl
+        ? {
+            rejectUnauthorized: false, // Necesario para certificados de Supabase
+            // Verifica que el hostname sea de Supabase para mayor seguridad
+            checkServerIdentity: (host) => {
+              if (!host.includes('supabase.com')) {
+                return new Error('Invalid server hostname');
+              }
+              return undefined;
+            },
           }
-          return undefined;
-        },
-      },
+        : false,
     });
 
     super({

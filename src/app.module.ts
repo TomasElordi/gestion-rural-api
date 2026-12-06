@@ -11,6 +11,7 @@ import { HerdGroupsModule } from './modules/herd-groups/herd-groups.module';
 import { GrazingEventsModule } from './modules/grazing-events/grazing-events.module';
 import { InsightsModule } from './modules/insights/insights.module';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
+import { RolesGuard } from './common/guards/roles.guard';
 
 @Module({
   imports: [
@@ -29,6 +30,11 @@ import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
     {
       provide: APP_GUARD,
       useClass: JwtAuthGuard,
+    },
+    // Debe ir después de JwtAuthGuard: necesita req.user ya poblado.
+    {
+      provide: APP_GUARD,
+      useClass: RolesGuard,
     },
   ],
 })

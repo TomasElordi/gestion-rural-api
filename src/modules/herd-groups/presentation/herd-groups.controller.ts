@@ -19,6 +19,8 @@ import { ListHerdGroupsUseCase } from '../application/use-cases/list-herd-groups
 import { GetHerdGroupUseCase } from '../application/use-cases/get-herd-group.use-case';
 import { UpdateHerdGroupUseCase } from '../application/use-cases/update-herd-group.use-case';
 import { DeleteHerdGroupUseCase } from '../application/use-cases/delete-herd-group.use-case';
+import { Roles } from '../../../common/decorators/roles.decorator';
+import { OPERATORS } from '../../../common/auth/roles';
 
 @ApiTags('Herd Groups')
 @ApiBearerAuth()
@@ -32,6 +34,7 @@ export class HerdGroupsController {
     private deleteHerdGroupUseCase: DeleteHerdGroupUseCase,
   ) {}
 
+  @Roles(...OPERATORS)
   @Post()
   @ApiOperation({
     summary: 'Create a herd group (lote)',
@@ -65,6 +68,7 @@ export class HerdGroupsController {
     return this.getHerdGroupUseCase.execute(id, farmId, user.orgId!);
   }
 
+  @Roles(...OPERATORS)
   @Patch(':id')
   @ApiOperation({
     summary: 'Update a herd group',
@@ -80,6 +84,7 @@ export class HerdGroupsController {
     return this.updateHerdGroupUseCase.execute(id, farmId, user.orgId!, dto);
   }
 
+  @Roles(...OPERATORS)
   @Delete(':id')
   @ApiOperation({ summary: 'Delete a herd group (soft delete)' })
   async remove(
