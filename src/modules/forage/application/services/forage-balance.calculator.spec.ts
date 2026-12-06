@@ -195,6 +195,17 @@ describe('totales del campo', () => {
     });
   });
 
+  it('sin potreros medidos no informa días (no es lo mismo que cero)', () => {
+    const balance = calculateForageBalance(
+      [paddock({ lastMeasurement: null })],
+      [herd],
+      settings,
+      today,
+    );
+    expect(balance.totals.totalAvailableKgDm).toBe(0);
+    expect(balance.totals.forageDays).toBeNull();
+  });
+
   it('sin hacienda no hay días', () => {
     const balance = calculateForageBalance([paddock()], [], settings, today);
     expect(balance.totals.forageDays).toBeNull();
