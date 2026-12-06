@@ -103,3 +103,5 @@ Más detalle de convenciones en [`CLAUDE.md`](CLAUDE.md).
 ## Deploy
 
 El proyecto se despliega en Vercel (`vercel.json`) con `npm run build`. En producción configurá las mismas variables de entorno, con `DATABASE_URL` apuntando a Supabase.
+
+Las migraciones se aplican solas en cada deploy de Production (`npm run build:vercel` corre `prisma migrate deploy` después del build). Para eso Vercel necesita `DIRECT_URL` con el Session pooler de Supabase (puerto 5432); si falta, o si una migración falla, el deploy falla y queda la versión anterior. Los previews no tocan la base.
