@@ -135,6 +135,13 @@ Required environment variables (see `.env`):
 - `JWT_ACCESS_TTL`: Access token expiration (e.g., "15m")
 - `JWT_REFRESH_TTL`: Refresh token expiration (e.g., "30d")
 
+Optional (password reset emails, `src/modules/email`):
+
+- `RESEND_API_KEY`: Resend API key. If unset, emails are written to the log instead of sent (in production only a warning is logged, never the reset link)
+- `EMAIL_FROM`: Sender, e.g. "Gestión Rural <no-reply@yourdomain.com>" (domain must be verified in Resend; defaults to `onboarding@resend.dev`)
+- `FRONTEND_URL`: Base URL of the UI; the reset link is `${FRONTEND_URL}/reset-password?token=...` (default `http://localhost:3001`)
+- `PASSWORD_RESET_TTL`: Reset token lifetime, e.g. "1h" (default), "30m"
+
 ## Common Patterns
 
 ### Creating a New Module
