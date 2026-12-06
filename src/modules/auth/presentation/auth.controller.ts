@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Post } from '@nestjs/common';
+import { Body, Controller, Get, Post, UseGuards } from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiBody,
@@ -10,6 +10,8 @@ import {
 import { Public } from '../../../common/decorators/public.decorator';
 import { CurrentUser } from '../../../common/decorators/current-user.decorator';
 import type { JwtUser } from '../../../common/decorators/current-user.decorator';
+import { RateLimit } from '../../../common/rate-limit/rate-limit.decorator';
+import { RateLimitGuard } from '../../../common/rate-limit/rate-limit.guard';
 
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
@@ -42,6 +44,12 @@ export class AuthController {
 
   @Public()
   @Post('register')
+  @UseGuards(RateLimitGuard)
+  @RateLimit({
+    name: 'register',
+    rules: [{ limit: 5, windowSeconds: 60 * 60, by: ['ip'] }],
+  })
+  @ApiResponse({ status: 429, description: 'Too many attempts' })
   @ApiOperation({ summary: 'Register a new user and create organization' })
   @ApiResponse({ status: 201, description: 'User registered successfully' })
   @ApiBody({ type: RegisterDto })
@@ -51,6 +59,15 @@ export class AuthController {
 
   @Public()
   @Post('login')
+  @UseGuards(RateLimitGuard)
+  @RateLimit({
+    name: 'login',
+    rules: [
+      { limit: 10, windowSeconds: 15 * 60, by: ['ip', 'email'] },
+      { limit: 30, windowSeconds: 15 * 60, by: ['ip'] },
+    ],
+  })
+  @ApiResponse({ status: 429, description: 'Too many attempts' })
   @ApiOperation({ summary: 'Login with email and password' })
   @ApiResponse({ status: 200, description: 'Login successful' })
   @ApiBody({ type: LoginDto })
@@ -69,6 +86,15 @@ export class AuthController {
 
   @Public()
   @Post('forgot-password')
+  @UseGuards(RateLimitGuard)
+  @RateLimit({
+    name: 'forgot-password',
+    rules: [
+      { limit: 3, windowSeconds: 60 * 60, by: ['email'] },
+      { limit: 10, windowSeconds: 60 * 60, by: ['ip'] },
+    ],
+  })
+  @ApiResponse({ status: 429, description: 'Too many attempts' })
   @ApiOperation({ summary: 'Request password reset email' })
   @ApiResponse({
     status: 200,
@@ -81,6 +107,12 @@ export class AuthController {
 
   @Public()
   @Post('reset-password')
+  @UseGuards(RateLimitGuard)
+  @RateLimit({
+    name: 'reset-password',
+    rules: [{ limit: 10, windowSeconds: 15 * 60, by: ['ip'] }],
+  })
+  @ApiResponse({ status: 429, description: 'Too many attempts' })
   @ApiOperation({ summary: 'Reset password using token from email' })
   @ApiResponse({ status: 200, description: 'Password reset successful' })
   @ApiResponse({ status: 400, description: 'Invalid or expired token' })
