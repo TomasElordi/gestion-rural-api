@@ -1,4 +1,5 @@
 import { createParamDecorator, ExecutionContext } from '@nestjs/common';
+import type { Request } from 'express';
 
 export type JwtUser = {
   sub: string;
@@ -9,7 +10,7 @@ export type JwtUser = {
 
 export const CurrentUser = createParamDecorator(
   (_: unknown, ctx: ExecutionContext) => {
-    const req = ctx.switchToHttp().getRequest();
-    return req.user as JwtUser;
+    const req = ctx.switchToHttp().getRequest<Request & { user: JwtUser }>();
+    return req.user;
   },
 );

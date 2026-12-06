@@ -5,6 +5,7 @@ import { HerdGroupRepository } from '../../domain/repositories/herd-group.reposi
 import { CreateHerdGroupDto } from '../../presentation/dto/create-herd-group.dto';
 import { UpdateHerdGroupDto } from '../../presentation/dto/update-herd-group.dto';
 import { HerdGroupResponseDto } from '../../presentation/dto/herd-group-response.dto';
+import { Prisma } from '@prisma/client';
 import { Decimal } from '@prisma/client/runtime/client';
 
 @Injectable()
@@ -44,7 +45,7 @@ export class PrismaHerdGroupRepository extends HerdGroupRepository {
       },
     });
 
-    return herdGroups.map(HerdGroupResponseDto.fromPrisma);
+    return herdGroups.map((g) => HerdGroupResponseDto.fromPrisma(g));
   }
 
   async findById(
@@ -73,7 +74,7 @@ export class PrismaHerdGroupRepository extends HerdGroupRepository {
       throw new NotFoundException('Herd group not found');
     }
 
-    const updateData: any = {};
+    const updateData: Prisma.HerdGroupUpdateInput = {};
 
     if (dto.name !== undefined) updateData.name = dto.name;
     if (dto.category !== undefined) updateData.category = dto.category;

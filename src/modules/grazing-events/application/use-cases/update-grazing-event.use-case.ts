@@ -12,7 +12,12 @@ import { UpdateGrazingEventDto } from '../../presentation/dto/update-grazing-eve
 import { GrazingEventResponseDto } from '../../presentation/dto/grazing-event-response.dto';
 import { GrazingEventRulesService } from '../services/grazing-event-rules.service';
 import { GrazingEventStatus } from '../../presentation/dto/update-grazing-event.dto';
+import { Prisma } from '@prisma/client';
 import { Decimal } from '@prisma/client/runtime/client';
+
+type GrazingEventWithPaddock = Prisma.GrazingEventGetPayload<{
+  include: { paddock: true };
+}>;
 
 @Injectable()
 export class UpdateGrazingEventUseCase {
@@ -119,8 +124,8 @@ export class UpdateGrazingEventUseCase {
   }
 
   private async syncPaddockStatus(
-    tx: any,
-    event: any,
+    tx: Prisma.TransactionClient,
+    event: GrazingEventWithPaddock,
     oldStatus: GrazingEventStatus,
     newStatus: GrazingEventStatus,
   ): Promise<void> {

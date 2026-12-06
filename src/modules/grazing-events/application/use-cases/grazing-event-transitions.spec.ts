@@ -7,7 +7,6 @@ import {
 import { Decimal } from '@prisma/client/runtime/client';
 import type { PrismaService } from '@prisma/prisma.service';
 import { PRVCalculatorService } from '../../../paddocks/application/services/prv-calculator.service';
-import type { PaddockStatusRepository } from '../../../paddocks/domain/repositories/paddock-status.repository';
 import type { GrazingEventRepository } from '../../domain/repositories/grazing-event.repository';
 import { GrazingEventStatus } from '../../presentation/dto/update-grazing-event.dto';
 import { GrazingEventRulesService } from '../services/grazing-event-rules.service';
@@ -151,8 +150,8 @@ describe('Grazing event transitions', () => {
     const activate = (event: EventRow | null) => {
       const { tx, prisma } = buildTx(event);
       const useCase = new ActivateGrazingEventUseCase(
-        unused as GrazingEventRepository,
-        unused as PaddockStatusRepository,
+        unused,
+        unused,
         new PRVCalculatorService(),
         prisma,
       );
@@ -249,8 +248,8 @@ describe('Grazing event transitions', () => {
     const finish = (event: EventRow | null) => {
       const { tx, prisma } = buildTx(event);
       const useCase = new FinishGrazingEventUseCase(
-        unused as GrazingEventRepository,
-        unused as PaddockStatusRepository,
+        unused,
+        unused,
         new PRVCalculatorService(),
         prisma,
       );
@@ -320,8 +319,8 @@ describe('Grazing event transitions', () => {
         repository as unknown as GrazingEventRepository,
       );
       const useCase = new UpdateGrazingEventUseCase(
-        unused as GrazingEventRepository,
-        unused as PaddockStatusRepository,
+        unused,
+        unused,
         new PRVCalculatorService(),
         prisma,
         rules,
@@ -445,8 +444,8 @@ describe('Grazing event transitions', () => {
         findActiveByPaddockId: jest.fn().mockResolvedValue([]),
       };
       const useCase = new CreateGrazingEventUseCase(
-        unused as GrazingEventRepository,
-        unused as PaddockStatusRepository,
+        unused,
+        unused,
         new PRVCalculatorService(),
         prisma,
         new GrazingEventRulesService(

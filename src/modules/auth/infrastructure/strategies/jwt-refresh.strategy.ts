@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
+import type { JwtUser } from '../../../../common/decorators/current-user.decorator';
 
 @Injectable()
 export class JwtRefreshStrategy extends PassportStrategy(
@@ -15,7 +16,7 @@ export class JwtRefreshStrategy extends PassportStrategy(
     });
   }
 
-  validate(_: any, payload: any) {
+  validate(_req: unknown, payload: JwtUser): JwtUser {
     return payload; // req.user
   }
 }

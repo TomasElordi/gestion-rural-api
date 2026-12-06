@@ -100,13 +100,14 @@ describe('Insights use cases', () => {
       '%s rejects a farm outside the organization',
       async (_name, build) => {
         const prisma = buildPrisma(null);
+        const { findFirst } = prisma.farm as { findFirst: jest.Mock };
         const repo = buildRepository();
         const useCase = build(prisma, asRepo(repo));
 
         await expect(useCase.execute(FARM_ID, ORG_ID)).rejects.toThrow(
           NotFoundException,
         );
-        expect(prisma.farm.findFirst).toHaveBeenCalledWith({
+        expect(findFirst).toHaveBeenCalledWith({
           where: { id: FARM_ID, organizationId: ORG_ID, deletedAt: null },
         });
         for (const fn of Object.values(repo)) {

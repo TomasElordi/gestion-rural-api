@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '@prisma/prisma.service';
 
+import { GrazingEventStatus, Prisma } from '@prisma/client';
 import { Decimal } from '@prisma/client/runtime/client';
 import { GrazingEventRepository } from '../../domain/repositories/grazing-event.repository';
 import { CreateGrazingEventDto } from '../../presentation/dto/create-grazing-event.dto';
@@ -27,7 +28,7 @@ export class PrismaGrazingEventRepository extends GrazingEventRepository {
         paddockId: dto.paddockId,
         startAt: new Date(dto.startAt),
         endAt: dto.endAt ? new Date(dto.endAt) : null,
-        status: status as any,
+        status: status as GrazingEventStatus,
         ugmSnapshot: ugmSnapshot ? new Decimal(ugmSnapshot) : null,
         notes: dto.notes,
       },
@@ -40,19 +41,20 @@ export class PrismaGrazingEventRepository extends GrazingEventRepository {
     farmId: string,
     query: QueryGrazingEventsDto,
   ): Promise<GrazingEventResponseDto[]> {
-    const where: any = {
+    const where: Prisma.GrazingEventWhereInput = {
       farmId,
       deletedAt: null,
     };
 
     if (query.from || query.to) {
-      where.startAt = {};
+      const startAt: Prisma.DateTimeFilter = {};
       if (query.from) {
-        where.startAt.gte = new Date(query.from);
+        startAt.gte = new Date(query.from);
       }
       if (query.to) {
-        where.startAt.lte = new Date(query.to);
+        startAt.lte = new Date(query.to);
       }
+      where.startAt = startAt;
     }
 
     if (query.status) {
@@ -66,7 +68,7 @@ export class PrismaGrazingEventRepository extends GrazingEventRepository {
       },
     });
 
-    return grazingEvents.map(GrazingEventResponseDto.fromPrisma);
+    return grazingEvents.map((e) => GrazingEventResponseDto.fromPrisma(e));
   }
 
   async findById(
@@ -96,7 +98,7 @@ export class PrismaGrazingEventRepository extends GrazingEventRepository {
       throw new NotFoundException('Grazing event not found');
     }
 
-    const updateData: any = {};
+    const updateData: Prisma.GrazingEventUpdateInput = {};
 
     if (dto.startAt !== undefined) {
       updateData.startAt = new Date(dto.startAt);
@@ -135,7 +137,7 @@ export class PrismaGrazingEventRepository extends GrazingEventRepository {
     herdGroupId: string,
     excludeEventId?: string,
   ): Promise<GrazingEventResponseDto[]> {
-    const where: any = {
+    const where: Prisma.GrazingEventWhereInput = {
       herdGroupId,
       status: 'active',
       deletedAt: null,
@@ -149,14 +151,14 @@ export class PrismaGrazingEventRepository extends GrazingEventRepository {
       where,
     });
 
-    return grazingEvents.map(GrazingEventResponseDto.fromPrisma);
+    return grazingEvents.map((e) => GrazingEventResponseDto.fromPrisma(e));
   }
 
   async findActiveByPaddockId(
     paddockId: string,
     excludeEventId?: string,
   ): Promise<GrazingEventResponseDto[]> {
-    const where: any = {
+    const where: Prisma.GrazingEventWhereInput = {
       paddockId,
       status: 'active',
       deletedAt: null,
@@ -170,6 +172,6 @@ export class PrismaGrazingEventRepository extends GrazingEventRepository {
       where,
     });
 
-    return grazingEvents.map(GrazingEventResponseDto.fromPrisma);
+    return grazingEvents.map((e) => GrazingEventResponseDto.fromPrisma(e));
   }
 }

@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '@prisma/prisma.service';
+import { Prisma } from '@prisma/client';
 
 import {
   InsightsRepository,
@@ -55,36 +56,7 @@ export class PrismaInsightsRepository implements InsightsRepository {
     from?: Date,
     to?: Date,
   ): Promise<OccupancyEventData[]> {
-    const whereClause: any = {
-      farmId,
-      deletedAt: null,
-      status: { in: ['active', 'done'] },
-    };
-
-    // Build date range filter
-    if (from || to) {
-      whereClause.OR = [];
-
-      if (from && to) {
-        // Event overlaps with [from, to]
-        whereClause.OR.push(
-          // Starts within range
-          { startAt: { gte: from, lte: to } },
-          // Ends within range
-          { endAt: { gte: from, lte: to } },
-          // Spans the entire range
-          { startAt: { lte: from }, endAt: { gte: to } },
-          // Active events that started before 'to'
-          { startAt: { lte: to }, endAt: null },
-        );
-      } else if (from) {
-        // Events that end after 'from' or are still active
-        whereClause.OR.push({ endAt: { gte: from } }, { endAt: null });
-      } else if (to) {
-        // Events that start before 'to'
-        whereClause.startAt = { lte: to };
-      }
-    }
+    const whereClause = this.buildOverlapWhere(farmId, from, to);
 
     const events = await this.prisma.grazingEvent.findMany({
       where: whereClause,
@@ -126,29 +98,7 @@ export class PrismaInsightsRepository implements InsightsRepository {
     from?: Date,
     to?: Date,
   ): Promise<StockingRateEventData[]> {
-    const whereClause: any = {
-      farmId,
-      deletedAt: null,
-      status: { in: ['active', 'done'] },
-    };
-
-    // Same date range logic as occupancy
-    if (from || to) {
-      whereClause.OR = [];
-
-      if (from && to) {
-        whereClause.OR.push(
-          { startAt: { gte: from, lte: to } },
-          { endAt: { gte: from, lte: to } },
-          { startAt: { lte: from }, endAt: { gte: to } },
-          { startAt: { lte: to }, endAt: null },
-        );
-      } else if (from) {
-        whereClause.OR.push({ endAt: { gte: from } }, { endAt: null });
-      } else if (to) {
-        whereClause.startAt = { lte: to };
-      }
-    }
+    const whereClause = this.buildOverlapWhere(farmId, from, to);
 
     const events = await this.prisma.grazingEvent.findMany({
       where: whereClause,
@@ -205,7 +155,7 @@ export class PrismaInsightsRepository implements InsightsRepository {
     from?: Date,
     to?: Date,
   ): Promise<ActiveAlertEventData[]> {
-    const whereClause: any = {
+    const whereClause: Prisma.GrazingEventWhereInput = {
       farmId,
       deletedAt: null,
       status: 'active', // Only active events for alerts
@@ -213,7 +163,7 @@ export class PrismaInsightsRepository implements InsightsRepository {
 
     // Build date range filter for startAt
     if (from || to) {
-      const dateFilter: any = {};
+      const dateFilter: Prisma.DateTimeFilter = {};
       if (from) {
         dateFilter.gte = from;
       }
@@ -260,5 +210,42 @@ export class PrismaInsightsRepository implements InsightsRepository {
       ugmSnapshot: event.ugmSnapshot ? Number(event.ugmSnapshot) : null,
       notes: event.notes,
     }));
+  }
+
+  /**
+   * Active/done events of a farm that overlap the [from, to] range.
+   */
+  private buildOverlapWhere(
+    farmId: string,
+    from?: Date,
+    to?: Date,
+  ): Prisma.GrazingEventWhereInput {
+    const where: Prisma.GrazingEventWhereInput = {
+      farmId,
+      deletedAt: null,
+      status: { in: ['active', 'done'] },
+    };
+
+    if (from && to) {
+      // Event overlaps with [from, to]
+      where.OR = [
+        // Starts within range
+        { startAt: { gte: from, lte: to } },
+        // Ends within range
+        { endAt: { gte: from, lte: to } },
+        // Spans the entire range
+        { startAt: { lte: from }, endAt: { gte: to } },
+        // Active events that started before 'to'
+        { startAt: { lte: to }, endAt: null },
+      ];
+    } else if (from) {
+      // Events that end after 'from' or are still active
+      where.OR = [{ endAt: { gte: from } }, { endAt: null }];
+    } else if (to) {
+      // Events that start before 'to'
+      where.startAt = { lte: to };
+    }
+
+    return where;
   }
 }
