@@ -1,10 +1,24 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '@prisma/prisma.service';
+import { Prisma } from '@prisma/client';
+import type { GeoJsonGeometry } from '../../../../common/types/geojson';
 
 import { WaterPointRepository } from '../../domain/repositories/water-point.repository';
 import { CreateWaterPointDto } from '../../presentation/dto/create-water-point.dto';
 import { UpdateWaterPointDto } from '../../presentation/dto/update-water-point.dto';
 import { WaterPointResponseDto } from '../../presentation/dto/water-point-response.dto';
+
+/** Row shape of the raw PostGIS queries on "water_points". */
+type WaterPointRow = {
+  id: string;
+  name: string | null;
+  type: string | null;
+  farmId: string;
+  isActive: boolean;
+  geometry: GeoJsonGeometry;
+  createdAt: Date;
+  updatedAt: Date;
+};
 
 @Injectable()
 export class PrismaWaterPointRepository implements WaterPointRepository {
@@ -16,7 +30,7 @@ export class PrismaWaterPointRepository implements WaterPointRepository {
   ): Promise<WaterPointResponseDto> {
     const geoJsonString = JSON.stringify(dto.geometry);
 
-    const result = await this.prisma.$queryRaw<any[]>`
+    const result = await this.prisma.$queryRaw<WaterPointRow[]>`
       INSERT INTO "water_points" (id, farm_id, name, type, location, is_active, created_at, updated_at)
       VALUES (
         gen_random_uuid(),
@@ -43,7 +57,7 @@ export class PrismaWaterPointRepository implements WaterPointRepository {
   }
 
   async findAllByFarmId(farmId: string): Promise<WaterPointResponseDto[]> {
-    const result = await this.prisma.$queryRaw<any[]>`
+    const result = await this.prisma.$queryRaw<WaterPointRow[]>`
       SELECT
         id::text,
         name,
@@ -66,7 +80,7 @@ export class PrismaWaterPointRepository implements WaterPointRepository {
     id: string,
     farmId: string,
   ): Promise<WaterPointResponseDto | null> {
-    const result = await this.prisma.$queryRaw<any[]>`
+    const result = await this.prisma.$queryRaw<WaterPointRow[]>`
       SELECT
         id::text,
         name,
@@ -99,43 +113,34 @@ export class PrismaWaterPointRepository implements WaterPointRepository {
       throw new NotFoundException('Water point not found');
     }
 
-    const updates: string[] = [];
-    const values: any[] = [];
+    const updates: Prisma.Sql[] = [];
 
     if (dto.name !== undefined) {
-      updates.push(`name = $${values.length + 1}`);
-      values.push(dto.name);
+      updates.push(Prisma.sql`name = ${dto.name}`);
     }
 
     if (dto.type !== undefined) {
-      updates.push(`type = $${values.length + 1}`);
-      values.push(dto.type);
+      updates.push(Prisma.sql`type = ${dto.type}`);
     }
 
     if (dto.geometry) {
       const geoJsonString = JSON.stringify(dto.geometry);
       updates.push(
-        `location = ST_SetSRID(ST_GeomFromGeoJSON($${values.length + 1}), 4326)`,
+        Prisma.sql`location = ST_SetSRID(ST_GeomFromGeoJSON(${geoJsonString}), 4326)`,
       );
-      values.push(geoJsonString);
     }
 
     if (updates.length === 0) {
       return existing;
     }
 
-    updates.push('updated_at = NOW()');
+    updates.push(Prisma.sql`updated_at = NOW()`);
 
-    // Add id and farmId to values array for WHERE clause
-    const idParamIndex = values.length + 1;
-    const farmIdParamIndex = values.length + 2;
-    values.push(id, farmId);
-
-    const query = `
+    const result = await this.prisma.$queryRaw<WaterPointRow[]>`
       UPDATE "water_points"
-      SET ${updates.join(', ')}
-      WHERE id = $${idParamIndex}::uuid
-        AND farm_id = $${farmIdParamIndex}::uuid
+      SET ${Prisma.join(updates, ', ')}
+      WHERE id = ${id}::uuid
+        AND farm_id = ${farmId}::uuid
         AND deleted_at IS NULL
       RETURNING
         id::text,
@@ -148,8 +153,6 @@ export class PrismaWaterPointRepository implements WaterPointRepository {
         updated_at AS "updatedAt"
     `;
 
-    const result = await this.prisma.$queryRawUnsafe<any[]>(query, ...values);
-
     if (result.length === 0) {
       throw new NotFoundException('Water point not found');
     }
@@ -158,7 +161,7 @@ export class PrismaWaterPointRepository implements WaterPointRepository {
   }
 
   async delete(id: string, farmId: string): Promise<void> {
-    const result = await this.prisma.$queryRaw<any[]>`
+    const result = await this.prisma.$queryRaw<{ id: string }[]>`
       UPDATE "water_points"
       SET deleted_at = NOW()
       WHERE id = ${id}::uuid
@@ -172,7 +175,7 @@ export class PrismaWaterPointRepository implements WaterPointRepository {
     }
   }
 
-  private mapToDto(row: any): WaterPointResponseDto {
+  private mapToDto(row: WaterPointRow): WaterPointResponseDto {
     return {
       id: row.id,
       name: row.name,

@@ -4,11 +4,26 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { PrismaService } from '@prisma/prisma.service';
+import { Prisma } from '@prisma/client';
+import type { GeoJsonGeometry } from '../../../../common/types/geojson';
 
 import { PaddockRepository } from '../../domain/repositories/paddock.repository';
 import { CreatePaddockDto } from '../../presentation/dto/create-paddock.dto';
 import { UpdatePaddockDto } from '../../presentation/dto/update-paddock.dto';
 import { PaddockBasicDto } from '../../presentation/dto/paddock-response.dto';
+
+/** Row shape of the raw PostGIS queries on "paddocks". */
+type PaddockRow = {
+  id: string;
+  name: string;
+  description: string | null;
+  farmId: string;
+  areaHa: Prisma.Decimal | null;
+  isActive: boolean;
+  geometry: GeoJsonGeometry;
+  createdAt: Date;
+  updatedAt: Date;
+};
 
 @Injectable()
 export class PrismaPaddockRepository extends PaddockRepository {
@@ -31,7 +46,7 @@ export class PrismaPaddockRepository extends PaddockRepository {
     const geoJsonString = JSON.stringify(dto.geometry);
 
     // Crear paddock + calcular área con PostGIS
-    const result = await this.prisma.$queryRaw<any[]>`
+    const result = await this.prisma.$queryRaw<PaddockRow[]>`
       INSERT INTO "paddocks" (id, farm_id, name, description, polygon, area_ha, is_active, created_at, updated_at)
       VALUES (
         gen_random_uuid(),
@@ -60,7 +75,7 @@ export class PrismaPaddockRepository extends PaddockRepository {
   }
 
   async findAllByFarmId(farmId: string): Promise<PaddockBasicDto[]> {
-    const result = await this.prisma.$queryRaw<any[]>`
+    const result = await this.prisma.$queryRaw<PaddockRow[]>`
       SELECT
         id::text,
         name,
@@ -77,11 +92,11 @@ export class PrismaPaddockRepository extends PaddockRepository {
       ORDER BY created_at DESC
     `;
 
-    return result.map(this.mapToDto);
+    return result.map((row) => this.mapToDto(row));
   }
 
   async findById(id: string, farmId: string): Promise<PaddockBasicDto | null> {
-    const result = await this.prisma.$queryRaw<any[]>`
+    const result = await this.prisma.$queryRaw<PaddockRow[]>`
       SELECT
         id::text,
         name,
@@ -122,7 +137,7 @@ export class PrismaPaddockRepository extends PaddockRepository {
 
       const geoJsonString = JSON.stringify(dto.geometry);
 
-      const result = await this.prisma.$queryRaw<any[]>`
+      const result = await this.prisma.$queryRaw<PaddockRow[]>`
         UPDATE "paddocks"
         SET
           name = COALESCE(${dto.name}, name),
@@ -148,7 +163,7 @@ export class PrismaPaddockRepository extends PaddockRepository {
       return this.mapToDto(result[0]);
     } else {
       // Solo actualizar campos simples
-      const result = await this.prisma.$queryRaw<any[]>`
+      const result = await this.prisma.$queryRaw<PaddockRow[]>`
         UPDATE "paddocks"
         SET
           name = COALESCE(${dto.name}, name),
@@ -187,13 +202,13 @@ export class PrismaPaddockRepository extends PaddockRepository {
     }
   }
 
-  private mapToDto(row: any): PaddockBasicDto {
+  private mapToDto(row: PaddockRow): PaddockBasicDto {
     return {
       id: row.id,
       name: row.name,
       description: row.description,
       farmId: row.farmId,
-      areaHa: parseFloat(row.areaHa),
+      areaHa: parseFloat(String(row.areaHa)),
       geometry: row.geometry,
       isActive: row.isActive,
       createdAt: row.createdAt,

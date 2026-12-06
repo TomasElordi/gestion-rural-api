@@ -1,21 +1,19 @@
 import { Injectable } from '@nestjs/common';
 import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
+import type { JwtUser } from '../../../../common/decorators/current-user.decorator';
 
 @Injectable()
-export class JwtRefreshStrategy extends PassportStrategy(
-  Strategy,
-  'jwt-refresh',
-) {
+export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
   constructor() {
     super({
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
-      secretOrKey: process.env.JWT_REFRESH_SECRET!,
-      passReqToCallback: true,
+      secretOrKey: process.env.JWT_ACCESS_SECRET!,
     });
   }
 
-  validate(_: any, payload: any) {
-    return payload; // req.user
+  validate(payload: JwtUser): JwtUser {
+    // queda disponible como req.user
+    return payload;
   }
 }

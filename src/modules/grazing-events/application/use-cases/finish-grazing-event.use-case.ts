@@ -8,7 +8,6 @@ import { GrazingEventRepository } from '../../domain/repositories/grazing-event.
 import { PaddockStatusRepository } from '../../../paddocks/domain/repositories/paddock-status.repository';
 import { PRVCalculatorService } from '../../../paddocks/application/services/prv-calculator.service';
 import { GrazingEventResponseDto } from '../../presentation/dto/grazing-event-response.dto';
-import { Decimal } from '@prisma/client/runtime/client';
 
 @Injectable()
 export class FinishGrazingEventUseCase {
