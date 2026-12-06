@@ -1,98 +1,105 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# Gestión Rural API
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+API REST para la gestión de campos y pastoreo: organizaciones, campos, potreros, aguadas, rodeos, eventos de pastoreo e insights (descanso, ocupación, carga animal, alertas).
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+Stack: **NestJS 11**, **Prisma 7** (adapter `pg`), **PostgreSQL + PostGIS**, autenticación **JWT** (access + refresh).
 
-## Description
+## Requisitos
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+- Node.js 22 (`nvm use 22`)
+- Docker (para el Postgres/PostGIS local), o una base en Supabase
 
-## Project setup
+## Setup local
 
 ```bash
-$ npm install
+# 1. Dependencias
+npm install
+
+# 2. Variables de entorno
+cp .env.example .env
+
+# 3. Base de datos local (PostGIS 16 en localhost:5432)
+docker compose up -d
+
+# 4. Migraciones y datos de prueba
+npx prisma migrate deploy
+npm run prisma:seed
+
+# 5. Levantar la API en modo watch
+npm run start:dev
 ```
 
-## Compile and run the project
+La API queda en `http://localhost:3000` y la documentación Swagger en `http://localhost:3000/docs`.
+
+El seed crea un usuario de prueba con organización (rol `owner`) y un campo:
+
+- Email: `test@gestionrural.com`
+- Password: `password123`
+
+Para probar endpoints protegidos: `POST /auth/login`, copiá el `accessToken` y usalo en **Authorize** de Swagger (o como `Authorization: Bearer <token>`).
+
+## Variables de entorno
+
+Ver [`.env.example`](.env.example).
+
+| Variable | Descripción |
+| --- | --- |
+| `DATABASE_URL` | Connection string de Postgres |
+| `DATABASE_SSL` | `true` fuerza SSL. Sin ella, SSL se activa solo si el host es `supabase.com` |
+| `PORT` | Puerto HTTP (default `3000`) |
+| `ALLOWED_ORIGINS` | Orígenes CORS separados por coma |
+| `JWT_ACCESS_SECRET` / `JWT_REFRESH_SECRET` | Secretos de firma de los tokens |
+| `JWT_ACCESS_TTL` / `JWT_REFRESH_TTL` | Duración de los tokens (ej. `15m`, `30d`) |
+| `PASSWORD_RESET_TTL` | Duración del token de reseteo de contraseña (ej. `1h`) |
+
+### Usar Supabase en lugar de Docker
+
+Poné el connection string de Supabase en `DATABASE_URL`. El SSL se activa solo al detectar `supabase.com` en el host.
+
+## Scripts
 
 ```bash
-# development
-$ npm run start
-
-# watch mode
-$ npm run start:dev
-
-# production mode
-$ npm run start:prod
+npm run start:dev     # desarrollo con watch
+npm run build         # prisma generate + build a dist/
+npm run start:prod    # corre dist/src/main
+npm run lint          # ESLint con --fix
+npm run format        # Prettier
+npm run test          # tests unitarios (src/**/*.spec.ts)
+npm run test:e2e      # e2e (no necesita base de datos: Prisma va mockeado)
+npm run test:cov      # cobertura
+npm run prisma:seed   # datos de prueba
 ```
 
-## Run tests
+## Base de datos
+
+El schema está en [`prisma/schema.prisma`](prisma/schema.prisma) y la configuración de Prisma en [`prisma.config.ts`](prisma.config.ts). Las columnas geoespaciales (centro del campo, polígonos de potreros, ubicación de aguadas) son `geometry(..., 4326)` de PostGIS y figuran como `Unsupported("geometry")` en Prisma, así que se leen y escriben con SQL crudo.
 
 ```bash
-# unit tests
-$ npm run test
-
-# e2e tests
-$ npm run test:e2e
-
-# test coverage
-$ npm run test:cov
+npx prisma generate                       # regenerar el cliente tras cambiar el schema
+npx prisma migrate dev --name <nombre>    # crear una migración
+npx prisma migrate deploy                 # aplicar migraciones
+npx prisma studio                         # GUI de la base
+npx prisma migrate reset                  # borra todo y re-aplica (cuidado)
 ```
 
-## Deployment
+Para resetear la base local por completo: `docker compose down -v && docker compose up -d`.
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
+## Arquitectura
 
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+Clean Architecture por módulo en `src/modules/<módulo>/`:
 
-```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
+```
+domain/          entidades e interfaces de repositorio
+application/     casos de uso (uno por archivo)
+infrastructure/  repositorios Prisma, estrategias de Passport
+presentation/    controllers y DTOs
 ```
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+- Multi-tenant por organización: cada usuario pertenece a organizaciones vía `Membership` (`owner`, `admin`, `advisor`, `operator`, `viewer`) y todo lo de un campo cuelga de su organización.
+- `JwtAuthGuard` es global; usá `@Public()` para abrir un endpoint y `@CurrentUser()` para leer el usuario autenticado.
 
-## Resources
+Más detalle de convenciones en [`CLAUDE.md`](CLAUDE.md).
 
-Check out a few resources that may come in handy when working with NestJS:
+## Deploy
 
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
-
-## Support
-
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
-
-## Stay in touch
-
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
-
-## License
-
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+El proyecto se despliega en Vercel (`vercel.json`) con `npm run build`. En producción configurá las mismas variables de entorno, con `DATABASE_URL` apuntando a Supabase.

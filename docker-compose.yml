@@ -1,0 +1,15 @@
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    container_name: gestion-rural-db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: gestion_rural
+    ports:
+      - '5432:5432'
+    volumes:
+      - gestion-rural-pgdata:/var/lib/postgresql/data
+
+volumes:
+  gestion-rural-pgdata:
