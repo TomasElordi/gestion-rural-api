@@ -80,6 +80,10 @@ model Farm {
   name            String
   // PostGIS Point: geometry(Point, 4326)
   center          Unsupported("geometry")?
+  // Parámetros del balance forrajero (ajustables por el asesor).
+  forageDensityKgPerCm Decimal @default(250) @map("forage_density_kg_per_cm") @db.Decimal(6, 1)
+  residualKgDmPerHa    Decimal @default(1200) @map("residual_kg_dm_per_ha") @db.Decimal(7, 1)
+  intakePctLiveWeight  Decimal @default(2.5) @map("intake_pct_live_weight") @db.Decimal(4, 2)
   createdAt       DateTime  @default(now()) @map("created_at")
   updatedAt       DateTime  @updatedAt @map("updated_at")
   deletedAt       DateTime? @map("deleted_at")
@@ -91,6 +95,7 @@ model Farm {
   grazingEvents GrazingEvent[]
   rainGauges    RainGauge[]
   rainRecords   RainRecord[]
+  pastureMeasurements PastureMeasurement[]
 
   @@index([organizationId], map: "farms_org_idx")
   @@map("farms")
@@ -112,6 +117,7 @@ model Paddock {
   farm          Farm           @relation(fields: [farmId], references: [id], onDelete: Cascade)
   grazingEvents GrazingEvent[]
   status        PaddockStatus?
+  pastureMeasurements PastureMeasurement[]
 
   @@index([farmId], map: "paddocks_farm_idx")
   @@map("paddocks")
@@ -236,6 +242,36 @@ model RainRecord {
   @@index([farmId, date], map: "rain_records_farm_date_idx")
   @@index([rainGaugeId, date], map: "rain_records_gauge_date_idx")
   @@map("rain_records")
+}
+
+enum PastureMeasurementMethod {
+  height
+  kg_dm
+}
+
+// Medición de pasto de un potrero en un día. Siempre guarda kg MS/ha; si se
+// midió altura, se calcula con la densidad del campo vigente en ese momento.
+model PastureMeasurement {
+  id          String                   @id @default(uuid()) @db.Uuid
+  farmId      String                   @db.Uuid @map("farm_id")
+  paddockId   String                   @db.Uuid @map("paddock_id")
+  measuredAt  DateTime                 @map("measured_at") @db.Date
+  method      PastureMeasurementMethod
+  heightCm    Decimal?                 @map("height_cm") @db.Decimal(5, 1)
+  kgDmPerHa   Decimal                  @map("kg_dm_per_ha") @db.Decimal(7, 1)
+  photoUrl    String?                  @map("photo_url")
+  notes       String?
+  createdById String?                  @db.Uuid @map("created_by_id")
+  createdAt   DateTime                 @default(now()) @map("created_at")
+  updatedAt   DateTime                 @updatedAt @map("updated_at")
+  deletedAt   DateTime?                @map("deleted_at")
+
+  farm    Farm    @relation(fields: [farmId], references: [id], onDelete: Cascade)
+  paddock Paddock @relation(fields: [paddockId], references: [id], onDelete: Cascade)
+
+  @@index([farmId, measuredAt], map: "pasture_measurements_farm_date_idx")
+  @@index([paddockId, measuredAt], map: "pasture_measurements_paddock_date_idx")
+  @@map("pasture_measurements")
 }
 
 // Contadores de intentos para limitar fuerza bruta en /auth.
