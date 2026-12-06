@@ -279,6 +279,36 @@ describe('Grazing event transitions', () => {
       });
     });
 
+    it('finishes at the end date from the request when given', async () => {
+      const endAt = '2026-02-28T12:00:00.000Z';
+      const { tx, useCase } = finish(buildEvent({ status: 'active' }));
+
+      const result = await useCase.execute(EVENT_ID, FARM_ID, ORG_ID, {
+        endAt,
+      });
+
+      expect(result.endAt).toEqual(new Date(endAt));
+      expect(updateArg(tx).data).toEqual({
+        status: 'done',
+        endAt: new Date(endAt),
+        notes: 'Duración: 1 días (24 horas)',
+      });
+      expect(upsertArg(tx).update.lastGrazedAt).toEqual(new Date(endAt));
+    });
+
+    it.each([
+      ['before the start', '2026-02-26T12:00:00.000Z'],
+      ['equal to the start', '2026-02-27T12:00:00.000Z'],
+      ['in the future', '2026-03-02T12:00:00.000Z'],
+    ])('rejects an end date %s', async (_, endAt) => {
+      const { tx, useCase } = finish(buildEvent({ status: 'active' }));
+      await expect(
+        useCase.execute(EVENT_ID, FARM_ID, ORG_ID, { endAt }),
+      ).rejects.toThrow(BadRequestException);
+      expect(tx.grazingEvent.update).not.toHaveBeenCalled();
+      expect(tx.paddockStatus.upsert).not.toHaveBeenCalled();
+    });
+
     it('appends the duration to existing notes', async () => {
       const { tx, useCase } = finish(
         buildEvent({ status: 'active', notes: 'Lote de novillos' }),
@@ -388,19 +418,46 @@ describe('Grazing event transitions', () => {
       });
     });
 
-    it('active -> canceled frees the paddock without setting lastGrazedAt', async () => {
+    it('active -> canceled frees the paddock and keeps the previous lastGrazedAt', async () => {
       const { tx, useCase } = update(buildEvent({ status: 'active' }));
 
       await useCase.execute(EVENT_ID, FARM_ID, ORG_ID, {
         status: GrazingEventStatus.CANCELED,
       });
 
-      expect(upsertArg(tx).update).toEqual({
+      const upsert = upsertArg(tx);
+      expect(upsert.update).toEqual({
         isOccupied: false,
         activeEventId: null,
-        lastGrazedAt: null,
         currentUgmPerHa: null,
       });
+      expect(upsert.update).not.toHaveProperty('lastGrazedAt');
+    });
+
+    it('active -> done without an end date ends the event now', async () => {
+      const { tx, useCase } = update(buildEvent({ status: 'active' }));
+
+      await useCase.execute(EVENT_ID, FARM_ID, ORG_ID, {
+        status: GrazingEventStatus.DONE,
+      });
+
+      expect(updateArg(tx).data.endAt).toEqual(NOW);
+      expect(upsertArg(tx).update.lastGrazedAt).toEqual(NOW);
+    });
+
+    it('moving the end date of a done event updates lastGrazedAt', async () => {
+      const endAt = '2026-02-28T18:00:00.000Z';
+      const { tx, useCase } = update(
+        buildEvent({ status: 'done', endAt: NOW }),
+      );
+      // first lookup: the event itself; second: the latest done event
+      tx.grazingEvent.findFirst
+        .mockResolvedValueOnce(buildEvent({ status: 'done', endAt: NOW }))
+        .mockResolvedValueOnce({ endAt: new Date(endAt) });
+
+      await useCase.execute(EVENT_ID, FARM_ID, ORG_ID, { endAt });
+
+      expect(upsertArg(tx).update).toEqual({ lastGrazedAt: new Date(endAt) });
     });
 
     it('editing notes without changing status leaves PaddockStatus alone', async () => {
@@ -497,6 +554,17 @@ describe('Grazing event transitions', () => {
           lastGrazedAt: new Date('2026-02-23T00:00:00.000Z'),
         }),
       );
+    });
+
+    it('creates a planned event for a future start even with an end date', async () => {
+      const { tx, useCase } = create(buildEvent());
+      const result = await useCase.execute(FARM_ID, ORG_ID, {
+        ...baseDto,
+        startAt: '2026-03-05T00:00:00.000Z',
+        endAt: '2026-03-08T00:00:00.000Z',
+      });
+      expect(result.status).toBe(GrazingEventStatus.PLANNED);
+      expect(tx.paddockStatus.upsert).not.toHaveBeenCalled();
     });
 
     it('rejects an active event on a paddock that is already occupied', async () => {

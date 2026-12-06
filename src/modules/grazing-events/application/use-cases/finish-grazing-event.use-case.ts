@@ -2,12 +2,17 @@ import {
   Injectable,
   NotFoundException,
   ConflictException,
+  BadRequestException,
 } from '@nestjs/common';
 import { PrismaService } from '@prisma/prisma.service';
 import { GrazingEventRepository } from '../../domain/repositories/grazing-event.repository';
 import { PaddockStatusRepository } from '../../../paddocks/domain/repositories/paddock-status.repository';
 import { PRVCalculatorService } from '../../../paddocks/application/services/prv-calculator.service';
 import { GrazingEventResponseDto } from '../../presentation/dto/grazing-event-response.dto';
+import { FinishGrazingEventDto } from '../../presentation/dto/finish-grazing-event.dto';
+
+/** Tolerance for client clocks slightly ahead of the server */
+const FUTURE_END_TOLERANCE_MS = 5 * 60 * 1000;
 
 @Injectable()
 export class FinishGrazingEventUseCase {
@@ -22,6 +27,7 @@ export class FinishGrazingEventUseCase {
     eventId: string,
     farmId: string,
     organizationId: string,
+    dto?: FinishGrazingEventDto,
   ): Promise<GrazingEventResponseDto> {
     return this.prisma.$transaction(async (tx) => {
       // 1. Validate event exists and belongs to farm/org
@@ -53,7 +59,14 @@ export class FinishGrazingEventUseCase {
       }
 
       // 3. Calculate endAt and duration
-      const endAt = new Date();
+      const now = new Date();
+      const endAt = dto?.endAt ? new Date(dto.endAt) : now;
+      if (endAt <= event.startAt) {
+        throw new BadRequestException('End date must be after start date');
+      }
+      if (endAt.getTime() > now.getTime() + FUTURE_END_TOLERANCE_MS) {
+        throw new BadRequestException('End date cannot be in the future');
+      }
       const { durationHours, durationDays } =
         this.prvCalculator.calculateDuration(event.startAt, endAt);
 

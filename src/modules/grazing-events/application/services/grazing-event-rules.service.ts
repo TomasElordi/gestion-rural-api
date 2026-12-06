@@ -8,22 +8,22 @@ export class GrazingEventRulesService {
 
   /**
    * Determine the initial status based on start and end dates
-   * - If startAt is in the future -> planned
-   * - If startAt is now/past and endAt is null -> active
-   * - If endAt is provided -> done
+   * - If startAt is in the future -> planned (even if endAt is provided)
+   * - If endAt is provided and already passed -> done
+   * - Otherwise (started, no endAt or endAt still ahead) -> active
    */
   determineInitialStatus(startAt: string, endAt?: string): GrazingEventStatus {
     const startDate = new Date(startAt);
     const now = new Date();
 
-    // If end date is provided, event is done
-    if (endAt) {
-      return GrazingEventStatus.DONE;
-    }
-
     // If start date is in the future, event is planned
     if (startDate > now) {
       return GrazingEventStatus.PLANNED;
+    }
+
+    // If end date already passed, event is done
+    if (endAt && new Date(endAt) <= now) {
+      return GrazingEventStatus.DONE;
     }
 
     // Otherwise, event is active

@@ -10,6 +10,7 @@ import { RefreshUseCase } from './application/use-cases/refresh.usecase';
 import { LogoutUseCase } from './application/use-cases/logout.usecase';
 import { ForgotPasswordUseCase } from './application/use-cases/forgot-password.usecase';
 import { ResetPasswordUseCase } from './application/use-cases/reset-password.usecase';
+import { GetMeUseCase } from './application/use-cases/get-me.usecase';
 import { JwtStrategy } from './infrastructure/strategies/jwt.strategy';
 import { JwtRefreshStrategy } from './infrastructure/strategies/jwt-refresh.strategy';
 import { UserRepository } from './domain/repositories/user.repository';
@@ -33,6 +34,7 @@ import { EmailModule } from '../email/email.module';
     LogoutUseCase,
     ForgotPasswordUseCase,
     ResetPasswordUseCase,
+    GetMeUseCase,
 
     // strategies
     JwtStrategy,

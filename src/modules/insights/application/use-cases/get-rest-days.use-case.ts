@@ -36,10 +36,12 @@ export class GetRestDaysUseCase {
 
     const now = new Date();
     const paddocks: PaddockRestDaysDto[] = paddocksData.map((data) => {
-      const neverGrazed = data.lastGrazingEndDate === null;
+      // A paddock in its first grazing has no finished event yet, but it
+      // has been grazed: it is occupied, not "never grazed"
+      const neverGrazed = !data.hasGrazingHistory;
       let restDays: number | null = null;
 
-      if (!neverGrazed && data.lastGrazingEndDate) {
+      if (!data.isOccupied && data.lastGrazingEndDate) {
         const diffMs = now.getTime() - data.lastGrazingEndDate.getTime();
         restDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
       }
@@ -50,6 +52,7 @@ export class GetRestDaysUseCase {
         areaHa: data.areaHa,
         restDays,
         neverGrazed,
+        isOccupied: data.isOccupied,
         lastGrazingEndDate: data.lastGrazingEndDate?.toISOString() ?? null,
       };
     });

@@ -48,7 +48,7 @@ describe('GrazingEventRulesService', () => {
       );
     });
 
-    it('is done whenever an end date is given', () => {
+    it('is done when the end date has already passed', () => {
       expect(
         service.determineInitialStatus(
           '2026-02-20T00:00:00.000Z',
@@ -57,13 +57,22 @@ describe('GrazingEventRulesService', () => {
       ).toBe(GrazingEventStatus.DONE);
     });
 
-    it('is done when an end date is given even for a future start', () => {
+    it('is planned for a future start even when an end date is given', () => {
       expect(
         service.determineInitialStatus(
           '2026-04-01T00:00:00.000Z',
           '2026-04-03T00:00:00.000Z',
         ),
-      ).toBe(GrazingEventStatus.DONE);
+      ).toBe(GrazingEventStatus.PLANNED);
+    });
+
+    it('is active when it already started and the end date is still ahead', () => {
+      expect(
+        service.determineInitialStatus(
+          '2026-02-28T00:00:00.000Z',
+          '2026-03-05T00:00:00.000Z',
+        ),
+      ).toBe(GrazingEventStatus.ACTIVE);
     });
   });
 

@@ -13,12 +13,22 @@ export class PaddockRestDaysDto {
   @ApiProperty({
     example: 25,
     nullable: true,
-    description: 'Days since last grazing event ended (null if never grazed)',
+    description:
+      'Days since last grazing event ended (null if never grazed or occupied now)',
   })
   restDays: number | null;
 
-  @ApiProperty({ example: false })
+  @ApiProperty({
+    example: false,
+    description: 'True only when the paddock has no active or finished event',
+  })
   neverGrazed: boolean;
+
+  @ApiProperty({
+    example: false,
+    description: 'True when a grazing event is running on the paddock now',
+  })
+  isOccupied: boolean;
 
   @ApiProperty({
     example: '2024-01-15T10:30:00Z',

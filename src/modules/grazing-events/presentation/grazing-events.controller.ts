@@ -29,6 +29,7 @@ import { UpdateGrazingEventUseCase } from '../application/use-cases/update-grazi
 import { DeleteGrazingEventUseCase } from '../application/use-cases/delete-grazing-event.use-case';
 import { ActivateGrazingEventUseCase } from '../application/use-cases/activate-grazing-event.use-case';
 import { FinishGrazingEventUseCase } from '../application/use-cases/finish-grazing-event.use-case';
+import { FinishGrazingEventDto } from './dto/finish-grazing-event.dto';
 import { Roles } from '../../../common/decorators/roles.decorator';
 import { OPERATORS } from '../../../common/auth/roles';
 
@@ -144,15 +145,17 @@ export class GrazingEventsController {
   @ApiOperation({
     summary: 'Finish an active grazing event',
     description:
-      'Finishes an active grazing event, calculates duration (hours and days), ' +
-      'updates paddock status with last grazed date, and sets rest period.',
+      'Finishes an active grazing event at the given endAt (defaults to now), ' +
+      'calculates duration (hours and days), updates paddock status with last ' +
+      'grazed date, and sets rest period.',
   })
   async finish(
     @Param('farmId', ParseUUIDPipe) farmId: string,
     @Param('id', ParseUUIDPipe) id: string,
     @CurrentUser() user: JwtUser,
+    @Body() dto: FinishGrazingEventDto,
   ): Promise<GrazingEventResponseDto> {
-    return this.finishGrazingEventUseCase.execute(id, farmId, user.orgId!);
+    return this.finishGrazingEventUseCase.execute(id, farmId, user.orgId!, dto);
   }
 
   @Roles(...OPERATORS)
