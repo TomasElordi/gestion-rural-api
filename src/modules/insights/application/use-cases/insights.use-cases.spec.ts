@@ -126,12 +126,16 @@ describe('Insights use cases', () => {
           paddockName: 'Norte',
           areaHa: 12.5,
           lastGrazingEndDate: ago(30 * DAY_MS + 23 * HOUR_MS),
+          hasGrazingHistory: true,
+          isOccupied: false,
         },
         {
           paddockId: 'p2',
           paddockName: 'Sur',
           areaHa: 8,
           lastGrazingEndDate: null,
+          hasGrazingHistory: false,
+          isOccupied: false,
         },
       ]);
 
@@ -148,6 +152,7 @@ describe('Insights use cases', () => {
           areaHa: 12.5,
           restDays: 30,
           neverGrazed: false,
+          isOccupied: false,
           lastGrazingEndDate: ago(30 * DAY_MS + 23 * HOUR_MS).toISOString(),
         },
         {
@@ -156,9 +161,60 @@ describe('Insights use cases', () => {
           areaHa: 8,
           restDays: null,
           neverGrazed: true,
+          isOccupied: false,
           lastGrazingEndDate: null,
         },
       ]);
+    });
+
+    it('does not report a paddock in its first grazing as never grazed', async () => {
+      const repo = buildRepository();
+      repo.getPaddocksRestDays.mockResolvedValue([
+        {
+          paddockId: 'p1',
+          paddockName: 'Norte',
+          areaHa: 12.5,
+          lastGrazingEndDate: null,
+          hasGrazingHistory: true,
+          isOccupied: true,
+        },
+      ]);
+
+      const result = await new GetRestDaysUseCase(
+        asRepo(repo),
+        buildPrisma(),
+      ).execute(FARM_ID, ORG_ID);
+
+      expect(result.paddocks[0]).toMatchObject({
+        neverGrazed: false,
+        isOccupied: true,
+        restDays: null,
+      });
+    });
+
+    it('has no rest days while a later grazing is running', async () => {
+      const repo = buildRepository();
+      repo.getPaddocksRestDays.mockResolvedValue([
+        {
+          paddockId: 'p1',
+          paddockName: 'Norte',
+          areaHa: 12.5,
+          lastGrazingEndDate: ago(60 * DAY_MS),
+          hasGrazingHistory: true,
+          isOccupied: true,
+        },
+      ]);
+
+      const result = await new GetRestDaysUseCase(
+        asRepo(repo),
+        buildPrisma(),
+      ).execute(FARM_ID, ORG_ID);
+
+      expect(result.paddocks[0]).toMatchObject({
+        neverGrazed: false,
+        isOccupied: true,
+        restDays: null,
+      });
     });
   });
 

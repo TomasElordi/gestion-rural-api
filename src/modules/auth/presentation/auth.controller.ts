@@ -23,6 +23,7 @@ import { RefreshUseCase } from '../application/use-cases/refresh.usecase';
 import { LogoutUseCase } from '../application/use-cases/logout.usecase';
 import { ForgotPasswordUseCase } from '../application/use-cases/forgot-password.usecase';
 import { ResetPasswordUseCase } from '../application/use-cases/reset-password.usecase';
+import { GetMeUseCase } from '../application/use-cases/get-me.usecase';
 
 @ApiTags('Auth')
 @Controller('auth')
@@ -34,6 +35,7 @@ export class AuthController {
     private readonly logoutUC: LogoutUseCase,
     private readonly forgotPasswordUC: ForgotPasswordUseCase,
     private readonly resetPasswordUC: ResetPasswordUseCase,
+    private readonly getMeUC: GetMeUseCase,
   ) {}
 
   // ---------- PUBLIC ----------
@@ -100,6 +102,6 @@ export class AuthController {
   @Get('me')
   @ApiOperation({ summary: 'Get current authenticated user' })
   me(@CurrentUser() user: JwtUser) {
-    return user;
+    return this.getMeUC.execute(user);
   }
 }

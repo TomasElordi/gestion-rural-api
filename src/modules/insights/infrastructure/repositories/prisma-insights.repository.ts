@@ -16,7 +16,8 @@ export class PrismaInsightsRepository implements InsightsRepository {
   constructor(private readonly prisma: PrismaService) {}
 
   async getPaddocksRestDays(farmId: string): Promise<PaddockRestDaysData[]> {
-    // Get all active paddocks with their last grazing event
+    // Get all active paddocks with their last finished grazing event and how
+    // many real (active or done) grazings they have had
     const paddocks = await this.prisma.paddock.findMany({
       where: {
         farmId,
@@ -30,7 +31,7 @@ export class PrismaInsightsRepository implements InsightsRepository {
         grazingEvents: {
           where: {
             deletedAt: null,
-            status: { in: ['done', 'active'] },
+            status: 'done',
             endAt: { not: null },
           },
           orderBy: { endAt: 'desc' },
@@ -39,15 +40,31 @@ export class PrismaInsightsRepository implements InsightsRepository {
             endAt: true,
           },
         },
+        _count: {
+          select: {
+            grazingEvents: {
+              where: { deletedAt: null, status: { in: ['done', 'active'] } },
+            },
+          },
+        },
       },
       orderBy: { name: 'asc' },
     });
+
+    // Paddocks with a grazing running now (e.g. their first one)
+    const activeEvents = await this.prisma.grazingEvent.findMany({
+      where: { farmId, deletedAt: null, status: 'active' },
+      select: { paddockId: true },
+    });
+    const occupied = new Set(activeEvents.map((event) => event.paddockId));
 
     return paddocks.map((paddock) => ({
       paddockId: paddock.id,
       paddockName: paddock.name,
       areaHa: paddock.areaHa ? Number(paddock.areaHa) : 0,
       lastGrazingEndDate: paddock.grazingEvents[0]?.endAt ?? null,
+      hasGrazingHistory: paddock._count.grazingEvents > 0,
+      isOccupied: occupied.has(paddock.id),
     }));
   }
 

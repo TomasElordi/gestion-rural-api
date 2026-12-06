@@ -69,15 +69,25 @@ export class UpdateGrazingEventUseCase {
       const newStartAt = dto.startAt
         ? new Date(dto.startAt)
         : currentEvent.startAt;
-      const newEndAt = dto.endAt ? new Date(dto.endAt) : currentEvent.endAt;
+      const oldStatus = currentEvent.status as GrazingEventStatus;
+      const newStatus = dto.status || oldStatus;
+
+      // Closing an event without an end date: it ends now, so the rest
+      // report and lastGrazedAt have a date to work with
+      const closesNow =
+        newStatus === GrazingEventStatus.DONE &&
+        oldStatus !== GrazingEventStatus.DONE &&
+        !dto.endAt &&
+        !currentEvent.endAt;
+      const newEndAt = dto.endAt
+        ? new Date(dto.endAt)
+        : closesNow
+          ? new Date()
+          : currentEvent.endAt;
 
       if (newEndAt) {
         this.rulesService.validateDateConsistency(newStartAt, newEndAt);
       }
-
-      // 4. Determine new status
-      const oldStatus = currentEvent.status as GrazingEventStatus;
-      const newStatus = dto.status || oldStatus;
 
       // 5. If changing status to active, validate resource availability
       if (
@@ -105,7 +115,7 @@ export class UpdateGrazingEventUseCase {
         data: {
           status: dto.status,
           startAt: dto.startAt ? new Date(dto.startAt) : undefined,
-          endAt: dto.endAt ? new Date(dto.endAt) : undefined,
+          endAt: dto.endAt || closesNow ? newEndAt : undefined,
           notes: dto.notes,
         },
         include: {
@@ -118,7 +128,17 @@ export class UpdateGrazingEventUseCase {
       // 7. Update PaddockStatus based on new status
       await this.syncPaddockStatus(tx, updatedEvent, oldStatus, newStatus);
 
-      // 8. Return response
+      // 8. Moving the end date of a finished event moves the paddock's last
+      // grazing date too (e.g. the date corrected after /finish)
+      if (
+        oldStatus === GrazingEventStatus.DONE &&
+        newStatus === GrazingEventStatus.DONE &&
+        dto.endAt
+      ) {
+        await this.refreshLastGrazedAt(tx, updatedEvent.paddockId);
+      }
+
+      // 9. Return response
       return GrazingEventResponseDto.fromPrisma(updatedEvent);
     });
   }
@@ -157,11 +177,10 @@ export class UpdateGrazingEventUseCase {
       });
     }
 
-    // Transitioning FROM active TO done/canceled
+    // Transitioning FROM active TO done: free the paddock, record last grazing
     if (
       oldStatus === GrazingEventStatus.ACTIVE &&
-      (newStatus === GrazingEventStatus.DONE ||
-        newStatus === GrazingEventStatus.CANCELED)
+      newStatus === GrazingEventStatus.DONE
     ) {
       await tx.paddockStatus.upsert({
         where: { paddockId: event.paddockId },
@@ -169,18 +188,74 @@ export class UpdateGrazingEventUseCase {
           paddockId: event.paddockId,
           isOccupied: false,
           activeEventId: null,
-          lastGrazedAt:
-            newStatus === GrazingEventStatus.DONE ? event.endAt : null,
+          lastGrazedAt: event.endAt,
           currentUgmPerHa: null,
         },
         update: {
           isOccupied: false,
           activeEventId: null,
-          lastGrazedAt:
-            newStatus === GrazingEventStatus.DONE ? event.endAt : null,
+          lastGrazedAt: event.endAt,
           currentUgmPerHa: null,
         },
       });
     }
+
+    // Transitioning FROM active TO canceled: free the paddock but keep the
+    // last grazing date of the previous (real) grazing
+    if (
+      oldStatus === GrazingEventStatus.ACTIVE &&
+      newStatus === GrazingEventStatus.CANCELED
+    ) {
+      await tx.paddockStatus.upsert({
+        where: { paddockId: event.paddockId },
+        create: {
+          paddockId: event.paddockId,
+          isOccupied: false,
+          activeEventId: null,
+          lastGrazedAt: await this.findLastGrazedAt(tx, event.paddockId),
+          currentUgmPerHa: null,
+        },
+        update: {
+          isOccupied: false,
+          activeEventId: null,
+          currentUgmPerHa: null,
+        },
+      });
+    }
+  }
+
+  private async findLastGrazedAt(
+    tx: Prisma.TransactionClient,
+    paddockId: string,
+  ): Promise<Date | null> {
+    const lastDone = await tx.grazingEvent.findFirst({
+      where: {
+        paddockId,
+        status: GrazingEventStatus.DONE,
+        deletedAt: null,
+        endAt: { not: null },
+      },
+      orderBy: { endAt: 'desc' },
+      select: { endAt: true },
+    });
+    return lastDone?.endAt ?? null;
+  }
+
+  private async refreshLastGrazedAt(
+    tx: Prisma.TransactionClient,
+    paddockId: string,
+  ): Promise<void> {
+    const lastGrazedAt = await this.findLastGrazedAt(tx, paddockId);
+    await tx.paddockStatus.upsert({
+      where: { paddockId },
+      create: {
+        paddockId,
+        isOccupied: false,
+        activeEventId: null,
+        lastGrazedAt,
+        currentUgmPerHa: null,
+      },
+      update: { lastGrazedAt },
+    });
   }
 }

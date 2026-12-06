@@ -3,6 +3,10 @@ export interface PaddockRestDaysData {
   paddockName: string;
   areaHa: number;
   lastGrazingEndDate: Date | null;
+  /** True when the paddock has any active or finished grazing event */
+  hasGrazingHistory: boolean;
+  /** True when a grazing event is running on the paddock right now */
+  isOccupied: boolean;
 }
 
 export interface OccupancyEventData {
