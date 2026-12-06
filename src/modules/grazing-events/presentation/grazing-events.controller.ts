@@ -29,6 +29,8 @@ import { UpdateGrazingEventUseCase } from '../application/use-cases/update-grazi
 import { DeleteGrazingEventUseCase } from '../application/use-cases/delete-grazing-event.use-case';
 import { ActivateGrazingEventUseCase } from '../application/use-cases/activate-grazing-event.use-case';
 import { FinishGrazingEventUseCase } from '../application/use-cases/finish-grazing-event.use-case';
+import { Roles } from '../../../common/decorators/roles.decorator';
+import { OPERATORS } from '../../../common/auth/roles';
 
 @ApiTags('Grazing Events')
 @ApiBearerAuth()
@@ -44,6 +46,7 @@ export class GrazingEventsController {
     private finishGrazingEventUseCase: FinishGrazingEventUseCase,
   ) {}
 
+  @Roles(...OPERATORS)
   @Post()
   @ApiOperation({
     summary: 'Create a grazing event',
@@ -97,6 +100,7 @@ export class GrazingEventsController {
     return this.getGrazingEventUseCase.execute(id, farmId, user.orgId!);
   }
 
+  @Roles(...OPERATORS)
   @Patch(':id')
   @ApiOperation({
     summary: 'Update a grazing event',
@@ -112,6 +116,7 @@ export class GrazingEventsController {
     return this.updateGrazingEventUseCase.execute(id, farmId, user.orgId!, dto);
   }
 
+  @Roles(...OPERATORS)
   @Post(':id/activate')
   @ApiOperation({
     summary: 'Activate a planned grazing event',
@@ -134,6 +139,7 @@ export class GrazingEventsController {
     );
   }
 
+  @Roles(...OPERATORS)
   @Post(':id/finish')
   @ApiOperation({
     summary: 'Finish an active grazing event',
@@ -149,6 +155,7 @@ export class GrazingEventsController {
     return this.finishGrazingEventUseCase.execute(id, farmId, user.orgId!);
   }
 
+  @Roles(...OPERATORS)
   @Delete(':id')
   @ApiOperation({ summary: 'Delete a grazing event (soft delete)' })
   async remove(

@@ -21,6 +21,8 @@ import { DeleteWaterPointUseCase } from '../application/use-cases/delete-water-p
 import { CreateWaterPointDto } from './dto/create-water-point.dto';
 import { UpdateWaterPointDto } from './dto/update-water-point.dto';
 import { WaterPointResponseDto } from './dto/water-point-response.dto';
+import { Roles } from '../../../common/decorators/roles.decorator';
+import { PLANNERS } from '../../../common/auth/roles';
 
 @ApiTags('Water Points')
 @ApiBearerAuth()
@@ -34,6 +36,7 @@ export class WaterPointsController {
     private deleteWaterPointUseCase: DeleteWaterPointUseCase,
   ) {}
 
+  @Roles(...PLANNERS)
   @Post()
   @ApiOperation({
     summary: 'Crear un punto de agua (bebedero, tanque, molino)',
@@ -65,6 +68,7 @@ export class WaterPointsController {
     return this.getWaterPointUseCase.execute(id, farmId, user.orgId!);
   }
 
+  @Roles(...PLANNERS)
   @Patch(':id')
   @ApiOperation({ summary: 'Actualizar un punto de agua' })
   async update(
@@ -76,6 +80,7 @@ export class WaterPointsController {
     return this.updateWaterPointUseCase.execute(id, farmId, user.orgId!, dto);
   }
 
+  @Roles(...PLANNERS)
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Eliminar un punto de agua (soft delete)' })
