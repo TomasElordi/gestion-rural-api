@@ -89,6 +89,8 @@ model Farm {
   waterPoints   WaterPoint[]
   herdGroups    HerdGroup[]
   grazingEvents GrazingEvent[]
+  rainGauges    RainGauge[]
+  rainRecords   RainRecord[]
 
   @@index([organizationId], map: "farms_org_idx")
   @@map("farms")
@@ -194,4 +196,44 @@ model PaddockStatus {
   activeEvent  GrazingEvent? @relation("ActiveEvent", fields: [activeEventId], references: [id], onDelete: SetNull)
 
   @@map("paddock_status")
+}
+
+// Pluviómetro de un campo. Cada campo tiene uno "principal" que se crea solo
+// la primera vez que se carga una lluvia sin indicar pluviómetro.
+model RainGauge {
+  id         String    @id @default(uuid()) @db.Uuid
+  farmId     String    @db.Uuid @map("farm_id")
+  name       String
+  latitude   Float?
+  longitude  Float?
+  isDefault  Boolean   @default(false) @map("is_default")
+  createdAt  DateTime  @default(now()) @map("created_at")
+  updatedAt  DateTime  @updatedAt @map("updated_at")
+  deletedAt  DateTime? @map("deleted_at")
+
+  farm    Farm         @relation(fields: [farmId], references: [id], onDelete: Cascade)
+  records RainRecord[]
+
+  @@index([farmId], map: "rain_gauges_farm_idx")
+  @@map("rain_gauges")
+}
+
+// Lluvia medida en un pluviómetro en un día.
+model RainRecord {
+  id          String    @id @default(uuid()) @db.Uuid
+  farmId      String    @db.Uuid @map("farm_id")
+  rainGaugeId String    @db.Uuid @map("rain_gauge_id")
+  date        DateTime  @db.Date
+  mm          Decimal   @db.Decimal(6, 1)
+  notes       String?
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
+
+  farm      Farm      @relation(fields: [farmId], references: [id], onDelete: Cascade)
+  rainGauge RainGauge @relation(fields: [rainGaugeId], references: [id], onDelete: Cascade)
+
+  @@index([farmId, date], map: "rain_records_farm_date_idx")
+  @@index([rainGaugeId, date], map: "rain_records_gauge_date_idx")
+  @@map("rain_records")
 }

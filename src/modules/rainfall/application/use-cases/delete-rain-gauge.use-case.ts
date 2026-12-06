@@ -1,0 +1,18 @@
+import { Injectable } from '@nestjs/common';
+
+import { RainfallRepository } from '../../domain/repositories/rainfall.repository';
+import { assertFarmAccess } from '../services/farm-access';
+
+@Injectable()
+export class DeleteRainGaugeUseCase {
+  constructor(private readonly repo: RainfallRepository) {}
+
+  async execute(
+    id: string,
+    farmId: string,
+    organizationId: string,
+  ): Promise<void> {
+    await assertFarmAccess(this.repo, farmId, organizationId);
+    await this.repo.deleteGauge(id, farmId);
+  }
+}
